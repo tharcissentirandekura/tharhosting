@@ -1,4 +1,6 @@
 /target
 .env
-/data
+data/
 .tharhosting/
+src/db/data/*
+!src/db/data/.keep
