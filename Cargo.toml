@@ -17,7 +17,15 @@ sha2 = "0.10"
 hex = "0.4.3"
 subtle = "2.6.1"
 dotenvy = "0.15.7"
-sqlx = "0.9.1"
+sqlx = { version = "0.8", features = [
+    "runtime-tokio",
+    "sqlite",
+    "macros",
+    "migrate",
+    "uuid",
+    "chrono",
+    "json"
+] }
 
 [dev-dependencies]
 http-body-util = "0.1.5"

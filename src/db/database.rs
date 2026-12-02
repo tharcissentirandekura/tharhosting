@@ -1,3 +1,2 @@
-
-use model::Data;
+// define database connection
 

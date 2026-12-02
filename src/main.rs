@@ -6,10 +6,12 @@
  * previous run, and then serves the API until Ctrl-C.
  */
 
+use std::path::Path;
 use tharhosting::config::Config;
 use tharhosting::db::store::Store;
+use tharhosting::db::store_db::Database;
 use tharhosting::state::AppState;
-
+use log;
 /**
  * Starts the server. Exits with a non-zero code on any startup error: 2 for
  * invalid configuration, 1 for anything else.
@@ -37,7 +39,11 @@ async fn main() {
             std::process::exit(1);
         }
     }
-
+    // initialize the database
+    // TODO: migrate store to database
+     let database_path = Path::new("./src/db/data/tharhosting.db");
+    let database = Database::new(database_path).await;
+    log::info!("Databse created with {:?}", database);
     let store = match Store::open(config.db_path()) {
         Ok(s) => s,
         Err(e) => {

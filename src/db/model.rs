@@ -4,7 +4,6 @@
  */
 
 use std::collections::BTreeMap;
-
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
@@ -12,8 +11,12 @@ use uuid::Uuid;
 /**
  * Where an app is in its lifecycle.
  */
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(
+    Debug, Clone, Copy, PartialEq, Eq,
+    Serialize, Deserialize, sqlx::Type
+)]
 #[serde(rename_all = "snake_case")]
+#[sqlx(rename_all= "snake_case")]
 pub enum AppStatus {
     /** Registered, never deployed. */
     Created,
@@ -26,8 +29,12 @@ pub enum AppStatus {
 /**
  * Progress of a single deployment attempt.
  */
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(
+    Debug, Clone, Copy, PartialEq, Eq,
+    Serialize, Deserialize, sqlx::Type
+)]
 #[serde(rename_all = "snake_case")]
+#[sqlx(rename_all= "snake_case")]
 pub enum DeploymentStatus {
     Queued,
     Building,
@@ -38,8 +45,12 @@ pub enum DeploymentStatus {
 /**
  * What started a deployment.
  */
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(
+    Debug, Clone, Copy, PartialEq, Eq,
+    Serialize, Deserialize, sqlx::Type
+)]
 #[serde(rename_all = "snake_case")]
+#[sqlx(rename_all= "snake_case")]
 pub enum Trigger {
     /** Requested through the API. */
     Manual,
@@ -61,7 +72,9 @@ pub fn default_dockerfile() -> String {
 /**
  * An application tharhosting builds from a git repository and runs in a container.
  */
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(
+    Debug, Clone, Serialize, Deserialize, sqlx::FromRow
+)]
 pub struct App {
     pub id: Uuid,
     /** DNS-ish slug, unique; used for the container and image names. */
@@ -76,6 +89,7 @@ pub struct App {
     /** Port on the host that forwards to `container_port`. */
     pub host_port: u16,
     #[serde(default)]
+    #[sqlx(json)]
     pub env: BTreeMap<String, String>,
     pub status: AppStatus,
     pub current_deployment: Option<Uuid>,
@@ -98,7 +112,7 @@ impl App {
 /**
  * One attempt to build and run an app.
  */
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, Serialize, Deserialize, sqlx::FromRow)]
 pub struct Deployment {
     pub id: Uuid,
     pub app_id: Uuid,
@@ -131,7 +145,7 @@ impl Deployment {
 }
 
 /**
- * Everything persisted in db.json.
+ * Everything persisted in the database
  */
 #[derive(Debug, Default, Serialize, Deserialize)]
 pub struct Data {
