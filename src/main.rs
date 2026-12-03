@@ -7,9 +7,9 @@
  */
 
 use tharhosting::config::Config;
-use tharhosting::db::store::Store;
+use tharhosting::db::database::Database;
 use tharhosting::state::AppState;
-
+use log;
 /**
  * Starts the server. Exits with a non-zero code on any startup error: 2 for
  * invalid configuration, 1 for anything else.
@@ -37,15 +37,15 @@ async fn main() {
             std::process::exit(1);
         }
     }
-
-    let store = match Store::open(config.db_path()) {
-        Ok(s) => s,
+    let database_path = config.database_path();
+    let db = match Database::open(&database_path).await {
+        Ok(db) => db,
         Err(e) => {
-            log::error!("cannot open {}: {e}", config.db_path().display());
+            log::error!("cannot open {}: {e}", database_path.display());
             std::process::exit(1);
         }
     };
-    match store.write(|d| d.recover_interrupted()) {
+    match db.deployments().recover_interrupted().await {
         Ok(0) => {}
         Ok(n) => log::warn!("marked {n} interrupted deployment(s) as failed"),
         Err(e) => log::error!("cannot write db: {e}"),
@@ -62,7 +62,7 @@ async fn main() {
     log::info!("data dir: {}", config.data_dir.display());
     
     // Build the api router.
-    let app = tharhosting::api::router(AppState::new(config, store));
+    let app = tharhosting::api::router(AppState::new(config, db));
     let address_binding = tokio::net::TcpListener::bind(&addr).await;
     let listener = match address_binding {
         Ok(tcp) => tcp,
