@@ -1,4 +1,5 @@
 # tharhosting
+Testing repo at https://github.com/tharcissentirandekura/hello-tharhosting
 
 [![CI](https://github.com/tharcissentirandekura/tharhosting/actions/workflows/actions.yml/badge.svg?branch=main)](https://github.com/tharcissentirandekura/tharhosting/actions/workflows/actions.yml)
 ![Rust 2024 edition](https://img.shields.io/badge/rust-2024_edition-orange?logo=rust)
