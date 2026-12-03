@@ -6,10 +6,10 @@
  * previous run, and then serves the API until Ctrl-C.
  */
 
+use log;
 use tharhosting::config::Config;
 use tharhosting::db::database::Database;
 use tharhosting::state::AppState;
-use log;
 /**
  * Starts the server. Exits with a non-zero code on any startup error: 2 for
  * invalid configuration, 1 for anything else.
@@ -60,7 +60,7 @@ async fn main() {
 
     let addr = format!("{}:{}", config.host, config.port);
     log::info!("data dir: {}", config.data_dir.display());
-    
+
     // Build the api router.
     let app = tharhosting::api::router(AppState::new(config, db));
     let address_binding = tokio::net::TcpListener::bind(&addr).await;

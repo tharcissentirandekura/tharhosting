@@ -2,19 +2,19 @@
  * Handlers for app records: list, get, create, update and delete.
  */
 
+use axum::Json;
 use axum::extract::{Path, State};
 use axum::http::StatusCode;
 use axum::response::IntoResponse;
-use axum::Json;
-use std::collections::HashSet;
 use chrono::Utc;
 use serde_json::json;
+use std::collections::HashSet;
 use uuid::Uuid;
 
-use super::shared::{AppView, ensure_idle, find_app, view};
 use super::super::error::{ApiResult, AppError};
 use super::super::payloads::*;
 use super::super::validation::*;
+use super::shared::{AppView, ensure_idle, find_app, view};
 use crate::db::errors::DbError;
 use crate::db::model::{App, AppStatus, Trigger};
 use crate::db::repo::AppPatch;
@@ -28,13 +28,18 @@ use crate::tools::docker;
  */
 pub async fn list_apps(State(state): State<AppState>) -> ApiResult<Json<Vec<AppView>>> {
     let apps = state.db.apps().list().await?;
-    Ok(Json(apps.into_iter().map(|a| view(&state, a, None)).collect()))
+    Ok(Json(
+        apps.into_iter().map(|a| view(&state, a, None)).collect(),
+    ))
 }
 
 /**
  * `GET /api/apps/{app}`: returns one app, including its live container state.
  */
-pub async fn get_app(State(state): State<AppState>, Path(key): Path<String>) -> ApiResult<Json<AppView>> {
+pub async fn get_app(
+    State(state): State<AppState>,
+    Path(key): Path<String>,
+) -> ApiResult<Json<AppView>> {
     let app = find_app(&state, &key).await?;
     let container = docker::container_state(&state.config.docker_bin, &app).await;
     Ok(Json(view(&state, app, container)))
@@ -160,7 +165,10 @@ pub async fn update_app(
  *
  * 409 if a deploy is running.
  */
-pub async fn delete_app(State(state): State<AppState>, Path(key): Path<String>) -> ApiResult<StatusCode> {
+pub async fn delete_app(
+    State(state): State<AppState>,
+    Path(key): Path<String>,
+) -> ApiResult<StatusCode> {
     let app = find_app(&state, &key).await?;
     // Ensure no deploy is running.
     ensure_idle(&state, &app)?;
@@ -177,7 +185,7 @@ pub async fn delete_app(State(state): State<AppState>, Path(key): Path<String>) 
     }
 
     log::info!("deleted app {}", app.name);
-    
+
     Ok(StatusCode::NO_CONTENT)
 }
 
@@ -186,7 +194,6 @@ pub async fn delete_app(State(state): State<AppState>, Path(key): Path<String>) 
  * be bound on this machine, or `None` if there is none.
  */
 fn next_free_port(used: &HashSet<u16>, start: u16) -> Option<u16> {
-    (start..=u16::MAX).find(|p| {
-        !used.contains(p) && std::net::TcpListener::bind(("0.0.0.0", *p)).is_ok()
-    })
+    (start..=u16::MAX)
+        .find(|p| !used.contains(p) && std::net::TcpListener::bind(("0.0.0.0", *p)).is_ok())
 }

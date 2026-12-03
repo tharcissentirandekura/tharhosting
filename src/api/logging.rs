@@ -2,10 +2,10 @@
  * Request logging middleware.
  */
 
-use std::time::Instant;
 use axum::extract::Request;
 use axum::middleware::Next;
 use axum::response::Response;
+use std::time::Instant;
 
 /**
  * A middleware for each request received to log the request message
