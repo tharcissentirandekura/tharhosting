@@ -1,0 +1,11 @@
+# Keep the build context small and free of local state and secrets.
+# The Dockerfiles only need Cargo.toml, Cargo.lock, build.rs and src/.
+target
+.git
+.github
+.env
+.tharhosting
+data
+.claude
+.vscode
+*.png

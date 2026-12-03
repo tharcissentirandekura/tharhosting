@@ -5,7 +5,6 @@
 use axum::Json;
 use axum::extract::{Path, State};
 use axum::http::StatusCode;
-use chrono::Utc;
 
 use super::super::error::{ApiResult, AppError};
 use super::shared::{AppView, ensure_idle, find_app, view};
@@ -22,8 +21,8 @@ pub async fn deploy_app(
     State(state): State<AppState>,
     Path(key): Path<String>,
 ) -> ApiResult<(StatusCode, Json<Deployment>)> {
-    let app = find_app(&state, &key)?;
-    let dep = deploy::start(&state, app.id, Trigger::Manual)?;
+    let app = find_app(&state, &key).await?;
+    let dep = deploy::start(&state, app.id, Trigger::Manual).await?;
     Ok((StatusCode::ACCEPTED, Json(dep)))
 }
 
@@ -36,7 +35,7 @@ pub async fn deploy_app(
  * 409 if a deploy is running or the app has never been deployed.
  */
 async fn set_running(state: &AppState, key: &str, run: bool) -> ApiResult<Json<AppView>> {
-    let app = find_app(state, key)?;
+    let app = find_app(state, key).await?;
     // Ensure the app is idle before attempting to start or stop it.
     ensure_idle(state, &app)?;
     if app.current_deployment.is_none() {
@@ -58,13 +57,10 @@ async fn set_running(state: &AppState, key: &str, run: bool) -> ApiResult<Json<A
     };
     // Update the app's status in the database.
     let app = state
-        .store
-        .write(|d| {
-            let a = d.app_mut(app.id)?;
-            a.status = status;
-            a.updated_at = Utc::now();
-            Some(a.clone())
-        })?
+        .db
+        .apps()
+        .set_status(app.id, status)
+        .await?
         .ok_or(AppError::NotFound("app"))?;
 
     let container = docker::container_state(docker_bin, &app).await;

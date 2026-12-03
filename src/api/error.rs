@@ -7,6 +7,8 @@ use axum::http::StatusCode;
 use axum::response::{IntoResponse, Response};
 use serde_json::json;
 
+use crate::db::errors::DbError;
+
 /**
  * Application error type for the HTTP API.
  */
@@ -47,6 +49,19 @@ impl IntoResponse for AppError {
 impl From<std::io::Error> for AppError {
     fn from(e: std::io::Error) -> Self {
         AppError::Internal(e.to_string())
+    }
+}
+
+/**
+ * Maps database failures to HTTP: a unique-constraint conflict is 409,
+ * anything else 500.
+ */
+impl From<DbError> for AppError {
+    fn from(e: DbError) -> Self {
+        match e {
+            DbError::Conflict(_) => AppError::Conflict(e.to_string()),
+            DbError::Internal(m) => AppError::Internal(m),
+        }
     }
 }
 

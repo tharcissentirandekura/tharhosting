@@ -1,14 +1,12 @@
 /*!
- *  * Database persistence, models ([`model`]) , connections,
- * queries, and storage operations in ([`store_db`]).
- */
-/*!
-
+ * Database persistence: the connection ([`database`]), the data model
+ * ([`model`]), and every SQL query, grouped by table, in [`repo`].
+ *
+ * Code outside this module reaches the database only through
+ * [`database::Database`]'s repositories, never through raw SQL.
  */
 
 pub mod database;
 pub mod errors;
-pub mod instances;
 pub mod model;
-pub mod store;
-pub mod store_db;
+pub mod repo;

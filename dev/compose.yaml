@@ -9,9 +9,12 @@ services:
     env_file:
       - ../.env
     environment:
-      THARHOSTING_HOST: 0.0.0.0   
+      THARHOSTING_HOST: 0.0.0.0
       THARHOSTING_DATA: /etc/data
     volumes:
+      # SQLite database, build checkouts and deploy logs.
+      # A named volume, not a bind mount: SQLite's WAL mode needs shared
+      # memory that macOS bind mounts don't reliably support.
       - db-data:/etc/data
       - /var/run/docker.sock:/var/run/docker.sock   
     restart: unless-stopped
