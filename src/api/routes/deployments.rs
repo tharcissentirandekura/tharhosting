@@ -3,15 +3,15 @@
  * read its log.
  */
 
+use axum::Json;
 use axum::extract::{Path, Query, State};
 use axum::http::header;
 use axum::response::IntoResponse;
-use axum::Json;
 use uuid::Uuid;
 
-use super::shared::find_app;
 use super::super::error::{ApiResult, AppError};
 use super::super::payloads::LogQuery;
+use super::shared::find_app;
 use crate::db::model::{Deployment, DeploymentStatus};
 use crate::deploy;
 use crate::state::AppState;
@@ -85,9 +85,15 @@ pub async fn deployment_logs(
     );
     Ok((
         [
-            (header::CONTENT_TYPE, "text/plain; charset=utf-8".to_string()),
+            (
+                header::CONTENT_TYPE,
+                "text/plain; charset=utf-8".to_string(),
+            ),
             (header::HeaderName::from_static("x-log-offset"), next),
-            (header::HeaderName::from_static("x-deploy-done"), done.to_string()),
+            (
+                header::HeaderName::from_static("x-deploy-done"),
+                done.to_string(),
+            ),
         ],
         bytes[start..].to_vec(),
     ))

@@ -28,10 +28,19 @@ pub async fn clone(
     log: &Path,
 ) -> Result<(), String> {
     let mut cmd = Command::new(git);
-    cmd.args(["clone", "--depth", "1", "--single-branch", "--branch", branch, "--", url])
-        .arg(dest)
-        // Fail fast on private repos instead of hanging on a credential prompt.
-        .env("GIT_TERMINAL_PROMPT", "0");
+    cmd.args([
+        "clone",
+        "--depth",
+        "1",
+        "--single-branch",
+        "--branch",
+        branch,
+        "--",
+        url,
+    ])
+    .arg(dest)
+    // Fail fast on private repos instead of hanging on a credential prompt.
+    .env("GIT_TERMINAL_PROMPT", "0");
     let shown = format!("git clone --depth 1 --branch {branch} {url}");
     run_logged(cmd, &shown, log).await
 }

@@ -150,9 +150,23 @@ async fn token_is_required_when_configured() {
     let h = harness(Some("s3cret"), None).await;
     let (s, _) = call(&h, "GET", "/api/apps", None, &[]).await;
     assert_eq!(s, StatusCode::UNAUTHORIZED);
-    let (s, _) = call(&h, "GET", "/api/apps", None, &[("authorization", "Bearer nope")]).await;
+    let (s, _) = call(
+        &h,
+        "GET",
+        "/api/apps",
+        None,
+        &[("authorization", "Bearer nope")],
+    )
+    .await;
     assert_eq!(s, StatusCode::UNAUTHORIZED);
-    let (s, _) = call(&h, "GET", "/api/apps", None, &[("authorization", "Bearer s3cret")]).await;
+    let (s, _) = call(
+        &h,
+        "GET",
+        "/api/apps",
+        None,
+        &[("authorization", "Bearer s3cret")],
+    )
+    .await;
     assert_eq!(s, StatusCode::OK);
     // Health stays open.
     let (s, _) = call(&h, "GET", "/health", None, &[]).await;
@@ -237,7 +251,11 @@ async fn api_index_lists_routes_and_needs_the_token() {
     assert_eq!(s, StatusCode::OK, "{v}");
     assert_eq!(v["name"], "tharhosting");
     let routes = v["routes"].as_array().unwrap();
-    assert!(routes.iter().any(|r| r["method"] == "POST" && r["path"] == "/api/apps"));
+    assert!(
+        routes
+            .iter()
+            .any(|r| r["method"] == "POST" && r["path"] == "/api/apps")
+    );
 }
 
 /// Guards the hand-written route list against typos and stale entries: every

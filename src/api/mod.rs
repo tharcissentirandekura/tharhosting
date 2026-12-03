@@ -12,9 +12,9 @@
 pub mod auth;
 pub mod error;
 pub mod github;
+pub mod logging;
 pub mod payloads;
 pub mod routes;
 pub mod validation;
 pub mod webhook;
-pub mod logging;
 pub use routes::router;

@@ -186,7 +186,9 @@ pub fn validate_dockerfile(path: &str) -> Result<(), AppError> {
  */
 pub fn validate_port(port: u16) -> Result<(), AppError> {
     if port == 0 {
-        return Err(AppError::BadRequest("container_port must be 1-65535".into()));
+        return Err(AppError::BadRequest(
+            "container_port must be 1-65535".into(),
+        ));
     }
     Ok(())
 }
