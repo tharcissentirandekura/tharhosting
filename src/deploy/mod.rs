@@ -7,11 +7,11 @@ use std::path::Path;
 use chrono::Utc;
 use uuid::Uuid;
 
-use crate::db::model::{AppStatus, Deployment, Trigger};
 use crate::api::error::AppError;
+use crate::db::model::{AppStatus, Deployment, Trigger};
+use crate::state::AppState;
 use crate::tools::process::log_line;
 use crate::tools::{docker, git};
-use crate::state::AppState;
 
 /**
  * Records a new deployment for `app_id` and runs it in the background.
@@ -26,7 +26,11 @@ use crate::state::AppState;
  * - [`AppError::NotFound`] if the app doesn't exist.
  * - [`AppError::Internal`] if the new state can't be saved.
  */
-pub async fn start(state: &AppState, app_id: Uuid, trigger: Trigger) -> Result<Deployment, AppError> {
+pub async fn start(
+    state: &AppState,
+    app_id: Uuid,
+    trigger: Trigger,
+) -> Result<Deployment, AppError> {
     // The guard is dropped at the end of this condition, before any `.await`:
     // a `std::sync::Mutex` guard must never be held across one.
     if !state.inflight.lock().unwrap().insert(app_id) {
@@ -97,7 +101,10 @@ struct Failure {
  */
 impl From<String> for Failure {
     fn from(msg: String) -> Self {
-        Failure { msg, replaced: false }
+        Failure {
+            msg,
+            replaced: false,
+        }
     }
 }
 
@@ -204,7 +211,7 @@ async fn pipeline(
 
     git::clone(&cfg.git_bin, &app.repo_url, &app.branch, &src, log).await?;
     let commit = git::head_commit(&cfg.git_bin, &src).await.ok();
-    
+
     if let Some(c) = &commit {
         log_line(log, &format!("==> commit {c}"));
     }
@@ -227,13 +234,13 @@ async fn pipeline(
     log_line(log, "==> starting container");
     docker::replace_container(&cfg.docker_bin, &app, &image, &cfg.app_bind, log)
         .await
-        .map_err(|msg| Failure { msg, replaced: true })?;
+        .map_err(|msg| Failure {
+            msg,
+            replaced: true,
+        })?;
     log_line(
         log,
-        &format!(
-            "==> live at http://{}:{}",
-            cfg.public_host, app.host_port
-        ),
+        &format!("==> live at http://{}:{}", cfg.public_host, app.host_port),
     );
     Ok((commit, image))
 }

@@ -12,12 +12,9 @@ use uuid::Uuid;
 /**
  * Where an app is in its lifecycle.
  */
-#[derive(
-    Debug, Clone, Copy, PartialEq, Eq,
-    Serialize, Deserialize, sqlx::Type
-)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, sqlx::Type)]
 #[serde(rename_all = "snake_case")]
-#[sqlx(rename_all= "snake_case")]
+#[sqlx(rename_all = "snake_case")]
 pub enum AppStatus {
     /** Registered, never deployed. */
     Created,
@@ -30,12 +27,9 @@ pub enum AppStatus {
 /**
  * Progress of a single deployment attempt.
  */
-#[derive(
-    Debug, Clone, Copy, PartialEq, Eq,
-    Serialize, Deserialize, sqlx::Type
-)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, sqlx::Type)]
 #[serde(rename_all = "snake_case")]
-#[sqlx(rename_all= "snake_case")]
+#[sqlx(rename_all = "snake_case")]
 pub enum DeploymentStatus {
     Queued,
     Building,
@@ -46,12 +40,9 @@ pub enum DeploymentStatus {
 /**
  * What started a deployment.
  */
-#[derive(
-    Debug, Clone, Copy, PartialEq, Eq,
-    Serialize, Deserialize, sqlx::Type
-)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, sqlx::Type)]
 #[serde(rename_all = "snake_case")]
-#[sqlx(rename_all= "snake_case")]
+#[sqlx(rename_all = "snake_case")]
 pub enum Trigger {
     /** Requested through the API. */
     Manual,
@@ -71,9 +62,7 @@ pub fn default_dockerfile() -> String {
 /**
  * An application tharhosting builds from a git repository and runs in a container.
  */
-#[derive(
-    Debug, Clone, Serialize, Deserialize, sqlx::FromRow
-)]
+#[derive(Debug, Clone, Serialize, Deserialize, sqlx::FromRow)]
 pub struct App {
     pub id: Uuid,
     /** DNS-ish slug, unique; used for the container and image names. */
