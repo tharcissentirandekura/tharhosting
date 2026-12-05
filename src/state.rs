@@ -9,6 +9,7 @@ use uuid::Uuid;
 
 use crate::config::Config;
 use crate::db::database::Database;
+use crate::tools::github_app::GithubApp;
 
 /**
  * Shared state handed to every request handler and deploy task.
@@ -22,6 +23,8 @@ pub struct AppState {
     pub config: Arc<Config>,
     /** Apps that currently have a deploy running (one at a time per app). */
     pub inflight: Arc<Mutex<HashSet<Uuid>>>,
+    /** The GitHub App used to clone private repos, when one is configured. */
+    pub github: Option<Arc<GithubApp>>,
 }
 
 impl AppState {
@@ -31,7 +34,14 @@ impl AppState {
             db,
             config: Arc::new(config),
             inflight: Arc::new(Mutex::new(HashSet::new())),
+            github: None,
         }
+    }
+
+    /** Attaches a configured GitHub App. */
+    pub fn with_github(mut self, github: Option<GithubApp>) -> Self {
+        self.github = github.map(Arc::new);
+        self
     }
 
     /** Returns whether `app_id` currently has a deploy running. */

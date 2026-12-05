@@ -32,6 +32,8 @@ async fn harness(token: Option<&str>, secret: Option<&str>) -> Harness {
         git_bin: "false".into(),
         api_token: token.map(Into::into),
         webhook_secret: secret.map(Into::into),
+        github_app_id: None,
+        github_app_key: None,
     };
     let db = Database::open(&config.database_path()).await.unwrap();
     Harness {

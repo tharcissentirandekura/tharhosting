@@ -6,10 +6,11 @@
  * previous run, and then serves the API until Ctrl-C.
  */
 
-use log;
 use tharhosting::config::Config;
 use tharhosting::db::database::Database;
 use tharhosting::state::AppState;
+use tharhosting::tools::github_app::GithubApp;
+
 /**
  * Starts the server. Exits with a non-zero code on any startup error: 2 for
  * invalid configuration, 1 for anything else.
@@ -58,11 +59,32 @@ async fn main() {
         log::warn!("THARHOSTING_WEBHOOK_SECRET not set: webhooks are not verified");
     }
 
+    // Parse the key now so a bad key stops the server at boot, not on the first deploy.
+    let github = match (&config.github_app_id, &config.github_app_key) {
+        (Some(id), Some(pem)) => match GithubApp::new(id.clone(), pem.as_bytes()) {
+            Ok(app) => {
+                log::info!("GitHub App {id} configured: private repos can be cloned");
+                Some(app)
+            }
+            Err(e) => {
+                log::error!("{e}");
+                std::process::exit(2);
+            }
+        },
+        (None, None) => None,
+        _ => {
+            log::error!(
+                "set both THARHOSTING_GITHUB_APP_ID and THARHOSTING_GITHUB_APP_KEY_PATH, or neither"
+            );
+            std::process::exit(2);
+        }
+    };
+
     let addr = format!("{}:{}", config.host, config.port);
     log::info!("data dir: {}", config.data_dir.display());
 
     // Build the api router.
-    let app = tharhosting::api::router(AppState::new(config, db));
+    let app = tharhosting::api::router(AppState::new(config, db).with_github(github));
     let address_binding = tokio::net::TcpListener::bind(&addr).await;
     let listener = match address_binding {
         Ok(tcp) => tcp,
