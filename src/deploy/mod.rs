@@ -9,6 +9,7 @@ use uuid::Uuid;
 
 use crate::db::model::{AppStatus, Deployment, DeploymentStatus, Trigger};
 use crate::api::error::AppError;
+use crate::api::validation::normalize_repo_url;
 use crate::tools::process::log_line;
 use crate::tools::{docker, git};
 use crate::state::AppState;
@@ -198,7 +199,19 @@ async fn pipeline(
         .await
         .map_err(|e| format!("cannot create build dir: {e}"))?;
 
-    git::clone(&cfg.git_bin, &app.repo_url, &app.branch, &src, log).await?;
+    let token = match &state.github {
+        Some(gh) => gh.token_for_repo(&app.repo_url).await?,
+        None => None,
+    };
+    // The auth header only works over https, so an ssh URL is rewritten when authenticating.
+    let url = match &token {
+        Some(_) => {
+            log_line(log, "==> authenticating as the GitHub App");
+            format!("https://{}.git", normalize_repo_url(&app.repo_url))
+        }
+        None => app.repo_url.clone(),
+    };
+    git::clone(&cfg.git_bin, &url, &app.branch, &src, log, token.as_deref()).await?;
     let commit = git::head_commit(&cfg.git_bin, &src).await.ok();
     
     if let Some(c) = &commit {

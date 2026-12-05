@@ -30,6 +30,13 @@ pub struct Config {
     pub api_token: Option<String>,
     /** If set, GitHub webhooks must carry a valid X-Hub-Signature-256. */
     pub webhook_secret: Option<String>,
+    /**
+     * GitHub App client ID. With `github_app_key`, lets deploys clone the
+     * private repositories the app is installed on.
+     */
+    pub github_app_id: Option<String>,
+    /** Contents of the GitHub App's PEM private key. */
+    pub github_app_key: Option<String>,
 }
 
 /**
@@ -52,7 +59,8 @@ impl Config {
      *
      * # Errors
      *
-     * Returns a message if a port variable is not a valid port number.
+     * Returns a message if a port variable is not a valid port number, or if
+     * the GitHub App key file cannot be read.
      */
     pub fn from_env() -> Result<Self, String> {
         let parse_port = |key: &str, default: &str| -> Result<u16, String> {
@@ -77,6 +85,11 @@ impl Config {
             git_bin: env_or("THARHOSTING_GIT", "git"),
             api_token: env_opt("THARHOSTING_TOKEN"),
             webhook_secret: env_opt("THARHOSTING_WEBHOOK_SECRET"),
+            github_app_id: env_opt("THARHOSTING_GITHUB_APP_ID"),
+            // The key is read from a file so the PEM never sits in the environment.
+            github_app_key: env_opt("THARHOSTING_GITHUB_APP_KEY_PATH")
+                .map(|p| std::fs::read_to_string(&p).map_err(|e| format!("cannot read {p}: {e}")))
+                .transpose()?,
         })
     }
 

@@ -32,6 +32,8 @@ fn harness(token: Option<&str>, secret: Option<&str>) -> Harness {
         git_bin: "false".into(),
         api_token: token.map(Into::into),
         webhook_secret: secret.map(Into::into),
+        github_app_id: None,
+        github_app_key: None,
     };
     let store = Store::open(config.db_path()).unwrap();
     Harness {
