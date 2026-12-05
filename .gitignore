@@ -1,5 +1,5 @@
 /target
 .env
-/data
+data/
 .tharhosting/
 *.pem

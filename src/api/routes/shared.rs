@@ -12,10 +12,12 @@ use crate::state::AppState;
 /**
  * Finds an app by id or name, or fails with 404.
  */
-pub fn find_app(state: &AppState, key: &str) -> ApiResult<App> {
+pub async fn find_app(state: &AppState, key: &str) -> ApiResult<App> {
     state
-        .store
-        .read(|d| d.find_app(key).cloned())
+        .db
+        .apps()
+        .find(key)
+        .await?
         .ok_or(AppError::NotFound("app"))
 }
 
@@ -25,7 +27,9 @@ pub fn find_app(state: &AppState, key: &str) -> ApiResult<App> {
  */
 pub fn ensure_idle(state: &AppState, app: &App) -> ApiResult<()> {
     if state.is_deploying(app.id) {
-        Err(AppError::Conflict("a deploy is in progress for this app".into()))
+        Err(AppError::Conflict(
+            "a deploy is in progress for this app".into(),
+        ))
     } else {
         Ok(())
     }

@@ -8,17 +8,18 @@ use std::sync::{Arc, Mutex};
 use uuid::Uuid;
 
 use crate::config::Config;
-use crate::db::store::Store;
+use crate::db::database::Database;
 use crate::tools::github_app::GithubApp;
 
 /**
  * Shared state handed to every request handler and deploy task.
  *
- * Cloning is cheap: every field is behind an `Arc`.
+ * Cloning is cheap: `db` wraps a reference-counted pool, and the other fields
+ * are behind an `Arc`.
  */
 #[derive(Clone)]
 pub struct AppState {
-    pub store: Arc<Store>,
+    pub db: Database,
     pub config: Arc<Config>,
     /** Apps that currently have a deploy running (one at a time per app). */
     pub inflight: Arc<Mutex<HashSet<Uuid>>>,
@@ -28,9 +29,9 @@ pub struct AppState {
 
 impl AppState {
     /** Creates the state with no deploys in flight. */
-    pub fn new(config: Config, store: Store) -> Self {
+    pub fn new(config: Config, db: Database) -> Self {
         AppState {
-            store: Arc::new(store),
+            db,
             config: Arc::new(config),
             inflight: Arc::new(Mutex::new(HashSet::new())),
             github: None,

@@ -1,0 +1,32 @@
+services:
+  backend:
+    build:
+      context: ..            
+      dockerfile: deploy/Dockerfile
+    image: tharhosting-backend:production
+    ports:
+      - "8089:8900"         
+    env_file:
+      - ../.env
+    # `environment` wins over `env_file`, so THARHOSTING_DATA from .env (a
+    # local path) is ignored here and the data lives in the volume below.
+    environment:
+      THARHOSTING_HOST: 0.0.0.0
+      THARHOSTING_DATA: /etc/data
+    volumes:
+      # SQLite database (tharhosting.db), build checkouts and deploy logs.
+      # A named volume, not a bind mount: SQLite's WAL mode needs shared
+      # memory that macOS bind mounts don't reliably support.
+      - db-data:/etc/data
+      - /var/run/docker.sock:/var/run/docker.sock   
+    restart: unless-stopped
+
+  frontend:
+    image: nginx:alpine 
+    ports:
+      - "8091:80"
+    depends_on:
+      - backend
+
+volumes:
+  db-data:

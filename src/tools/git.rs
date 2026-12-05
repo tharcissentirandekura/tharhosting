@@ -36,10 +36,19 @@ pub async fn clone(
     token: Option<&str>,
 ) -> Result<(), String> {
     let mut cmd = Command::new(git);
-    cmd.args(["clone", "--depth", "1", "--single-branch", "--branch", branch, "--", url])
-        .arg(dest)
-        // Fail fast on private repos instead of hanging on a credential prompt.
-        .env("GIT_TERMINAL_PROMPT", "0");
+    cmd.args([
+        "clone",
+        "--depth",
+        "1",
+        "--single-branch",
+        "--branch",
+        branch,
+        "--",
+        url,
+    ])
+    .arg(dest)
+    // Fail fast on private repos instead of hanging on a credential prompt.
+    .env("GIT_TERMINAL_PROMPT", "0");
     if let Some(token) = token {
         // Scoped to github.com so the header is never sent to another host.
         const HEADER_KEY: &str = "http.https://github.com/.extraheader";
@@ -47,7 +56,10 @@ pub async fn clone(
         let basic = BASE64_STANDARD.encode(format!("x-access-token:{token}"));
         cmd.env("GIT_CONFIG_COUNT", "1")
             .env("GIT_CONFIG_KEY_0", HEADER_KEY)
-            .env("GIT_CONFIG_VALUE_0", format!("AUTHORIZATION: basic {basic}"));
+            .env(
+                "GIT_CONFIG_VALUE_0",
+                format!("AUTHORIZATION: basic {basic}"),
+            );
     }
     let shown = format!("git clone --depth 1 --branch {branch} {url}");
     run_logged(cmd, &shown, log).await

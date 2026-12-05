@@ -7,12 +7,12 @@ use std::path::Path;
 use chrono::Utc;
 use uuid::Uuid;
 
-use crate::db::model::{AppStatus, Deployment, DeploymentStatus, Trigger};
 use crate::api::error::AppError;
 use crate::api::validation::normalize_repo_url;
+use crate::db::model::{AppStatus, Deployment, Trigger};
+use crate::state::AppState;
 use crate::tools::process::log_line;
 use crate::tools::{docker, git};
-use crate::state::AppState;
 
 /**
  * Records a new deployment for `app_id` and runs it in the background.
@@ -27,7 +27,13 @@ use crate::state::AppState;
  * - [`AppError::NotFound`] if the app doesn't exist.
  * - [`AppError::Internal`] if the new state can't be saved.
  */
-pub fn start(state: &AppState, app_id: Uuid, trigger: Trigger) -> Result<Deployment, AppError> {
+pub async fn start(
+    state: &AppState,
+    app_id: Uuid,
+    trigger: Trigger,
+) -> Result<Deployment, AppError> {
+    // The guard is dropped at the end of this condition, before any `.await`:
+    // a `std::sync::Mutex` guard must never be held across one.
     if !state.inflight.lock().unwrap().insert(app_id) {
         return Err(AppError::Conflict(
             "a deploy is already in progress for this app".into(),
@@ -35,23 +41,11 @@ pub fn start(state: &AppState, app_id: Uuid, trigger: Trigger) -> Result<Deploym
     }
 
     let dep = Deployment::new(app_id, trigger);
-    let recorded = state.store.write(|d| {
-        let app = d.app_mut(app_id)?;
-        let prev = app.status;
-        app.status = AppStatus::Deploying;
-        app.updated_at = Utc::now();
-        d.deployments.push(dep.clone());
-        Some(prev)
-    });
-    let prev = match recorded {
-        Ok(Some(prev)) => prev,
-        Ok(None) => {
-            state.inflight.lock().unwrap().remove(&app_id);
-            return Err(AppError::NotFound("app"));
-        }
+    let prev = match record_start(state, &dep).await {
+        Ok(prev) => prev,
         Err(e) => {
             state.inflight.lock().unwrap().remove(&app_id);
-            return Err(e.into());
+            return Err(e);
         }
     };
 
@@ -62,6 +56,32 @@ pub fn start(state: &AppState, app_id: Uuid, trigger: Trigger) -> Result<Deploym
         st.inflight.lock().unwrap().remove(&app_id);
     });
     Ok(dep)
+}
+
+/**
+ * Saves `dep` as queued, marks its app `Deploying`, and returns the app's
+ * status from before, which a failed deploy may restore.
+ *
+ * Reading the status and then writing it is safe without a transaction
+ * spanning both: the caller holds this app's `inflight` slot, and lifecycle
+ * changes refuse to run while it is held.
+ *
+ * # Errors
+ *
+ * [`AppError::NotFound`] if the app doesn't exist (or was deleted in
+ * between), [`AppError::Internal`] if the database fails.
+ */
+async fn record_start(state: &AppState, dep: &Deployment) -> Result<AppStatus, AppError> {
+    let app = state
+        .db
+        .apps()
+        .get(dep.app_id)
+        .await?
+        .ok_or(AppError::NotFound("app"))?;
+    if !state.db.deployments().begin(dep).await? {
+        return Err(AppError::NotFound("app"));
+    }
+    Ok(app.status)
 }
 
 /**
@@ -82,7 +102,10 @@ struct Failure {
  */
 impl From<String> for Failure {
     fn from(msg: String) -> Self {
-        Failure { msg, replaced: false }
+        Failure {
+            msg,
+            replaced: false,
+        }
     }
 }
 
@@ -104,45 +127,30 @@ async fn run(state: &AppState, app_id: Uuid, dep_id: Uuid, prev: AppStatus) {
     let log = log_path(state, dep_id);
     let _ = std::fs::create_dir_all(state.config.logs_dir());
     let result = pipeline(state, app_id, dep_id, &log).await;
-    let now = Utc::now();
-
     let saved = match result {
         Ok((commit, image)) => {
             log_line(&log, "==> deploy succeeded");
             log::info!("deployment {dep_id} succeeded");
-            state.store.write(|d| {
-                if let Some(dep) = d.deployment_mut(dep_id) {
-                    dep.status = DeploymentStatus::Succeeded;
-                    dep.commit = commit;
-                    dep.image = Some(image);
-                    dep.finished_at = Some(now);
-                }
-                if let Some(app) = d.app_mut(app_id) {
-                    app.status = AppStatus::Running;
-                    app.current_deployment = Some(dep_id);
-                    app.updated_at = now;
-                }
-            })
+            state
+                .db
+                .deployments()
+                .succeed(dep_id, app_id, commit, image)
+                .await
         }
         Err(f) => {
             log_line(&log, &format!("==> deploy failed: {}", f.msg));
             log::warn!("deployment {dep_id} failed: {}", f.msg);
-            state.store.write(|d| {
-                if let Some(dep) = d.deployment_mut(dep_id) {
-                    dep.status = DeploymentStatus::Failed;
-                    dep.error = Some(f.msg);
-                    dep.finished_at = Some(now);
-                }
-                if let Some(app) = d.app_mut(app_id) {
-                    // If the build failed before we touched the running
-                    // container, the previous version is still serving.
-                    app.status = match (f.replaced, prev) {
-                        (false, AppStatus::Running | AppStatus::Stopped) => prev,
-                        _ => AppStatus::Failed,
-                    };
-                    app.updated_at = now;
-                }
-            })
+            // If the build failed before we touched the running container,
+            // the previous version is still serving.
+            let app_status = match (f.replaced, prev) {
+                (false, AppStatus::Running | AppStatus::Stopped) => prev,
+                _ => AppStatus::Failed,
+            };
+            state
+                .db
+                .deployments()
+                .fail(dep_id, app_id, &f.msg, app_status)
+                .await
         }
     };
     if let Err(e) = saved {
@@ -167,14 +175,17 @@ async fn pipeline(
     log: &Path,
 ) -> Result<(Option<String>, String), Failure> {
     let cfg = &state.config;
+    state
+        .db
+        .deployments()
+        .mark_building(dep_id)
+        .await
+        .map_err(|e| e.to_string())?;
     let app = state
-        .store
-        .write(|d| {
-            if let Some(dep) = d.deployment_mut(dep_id) {
-                dep.status = DeploymentStatus::Building;
-            }
-            d.app(app_id).cloned()
-        })
+        .db
+        .apps()
+        .get(app_id)
+        .await
         .map_err(|e| e.to_string())?
         .ok_or_else(|| "app was deleted".to_string())?;
 
@@ -213,7 +224,7 @@ async fn pipeline(
     };
     git::clone(&cfg.git_bin, &url, &app.branch, &src, log, token.as_deref()).await?;
     let commit = git::head_commit(&cfg.git_bin, &src).await.ok();
-    
+
     if let Some(c) = &commit {
         log_line(log, &format!("==> commit {c}"));
     }
@@ -236,13 +247,13 @@ async fn pipeline(
     log_line(log, "==> starting container");
     docker::replace_container(&cfg.docker_bin, &app, &image, &cfg.app_bind, log)
         .await
-        .map_err(|msg| Failure { msg, replaced: true })?;
+        .map_err(|msg| Failure {
+            msg,
+            replaced: true,
+        })?;
     log_line(
         log,
-        &format!(
-            "==> live at http://{}:{}",
-            cfg.public_host, app.host_port
-        ),
+        &format!("==> live at http://{}:{}", cfg.public_host, app.host_port),
     );
     Ok((commit, image))
 }

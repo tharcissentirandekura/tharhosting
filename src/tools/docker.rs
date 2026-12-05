@@ -3,10 +3,10 @@
  * per-app container, and query its state.
  */
 
-use std::path::Path;
-use tokio::process::Command;
 use super::process::{run_capture, run_logged};
 use crate::db::model::App;
+use std::path::Path;
+use tokio::process::Command;
 
 /**
  * The `key=value` label attached to every image and container we create, so
@@ -21,11 +21,11 @@ fn app_label(app: &App) -> String {
  * Builds `image` from the app's Dockerfile (`app.dockerfile`, relative to
  * `context`), labelled with the app id.
  * Build output is streamed to the `log` file.
- * 
+ *
  * We fork the docker process and run it with arguments `build -t <image>
  * -f <context>/<dockerfile> --label <label> <context>`. Without `-f`, docker
  * only looks for a file named exactly `Dockerfile`.
- * 
+ *
  * The build output is streamed to the `log` file.
  *
  * # Errors

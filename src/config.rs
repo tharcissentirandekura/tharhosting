@@ -14,7 +14,7 @@ pub struct Config {
     pub host: String,
     pub port: u16,
     /**
-     * Where db.json, build checkouts and deploy logs live. Defaults to `data/`
+     * Where the database, build checkouts and deploy logs live. Defaults to `data/`
      * in the directory the server is started from.
      */
     pub data_dir: PathBuf,
@@ -93,9 +93,9 @@ impl Config {
         })
     }
 
-    /** Path of the JSON database file. */
-    pub fn db_path(&self) -> PathBuf {
-        self.data_dir.join("db.json")
+    /** Path of the SQLite database file. */
+    pub fn database_path(&self) -> PathBuf {
+        self.data_dir.join("tharhosting.db")
     }
 
     /** Directory holding one log file per deployment. */

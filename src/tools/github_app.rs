@@ -258,9 +258,10 @@ mod tests {
         let jwt = app.app_jwt().unwrap();
 
         let public = DecodingKey::from_rsa_pem(&std::fs::read(&pub_path).unwrap()).unwrap();
-        let claims = jsonwebtoken::decode::<Claims>(&jwt, &public, &Validation::new(Algorithm::RS256))
-            .unwrap()
-            .claims;
+        let claims =
+            jsonwebtoken::decode::<Claims>(&jwt, &public, &Validation::new(Algorithm::RS256))
+                .unwrap()
+                .claims;
         assert_eq!(claims.iss, "Iv-test");
         assert!(claims.exp - claims.iat <= MAX_LIFETIME_SECS);
     }

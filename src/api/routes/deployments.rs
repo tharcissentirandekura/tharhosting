@@ -3,15 +3,15 @@
  * read its log.
  */
 
+use axum::Json;
 use axum::extract::{Path, Query, State};
 use axum::http::header;
 use axum::response::IntoResponse;
-use axum::Json;
 use uuid::Uuid;
 
-use super::shared::find_app;
 use super::super::error::{ApiResult, AppError};
 use super::super::payloads::LogQuery;
+use super::shared::find_app;
 use crate::db::model::{Deployment, DeploymentStatus};
 use crate::deploy;
 use crate::state::AppState;
@@ -23,15 +23,8 @@ pub async fn list_deployments(
     State(state): State<AppState>,
     Path(key): Path<String>,
 ) -> ApiResult<Json<Vec<Deployment>>> {
-    let app = find_app(&state, &key)?;
-    let mut deps: Vec<Deployment> = state.store.read(|d| {
-        d.deployments
-            .iter()
-            .filter(|x| x.app_id == app.id)
-            .cloned()
-            .collect()
-    });
-    deps.sort_by_key(|d| std::cmp::Reverse(d.created_at));
+    let app = find_app(&state, &key).await?;
+    let deps = state.db.deployments().list_for_app(app.id).await?;
     Ok(Json(deps))
 }
 
@@ -52,8 +45,10 @@ pub async fn get_deployment(
 ) -> ApiResult<Json<Deployment>> {
     let id = parse_id(&id)?;
     state
-        .store
-        .read(|d| d.deployment(id).cloned())
+        .db
+        .deployments()
+        .get(id)
+        .await?
         .map(Json)
         .ok_or(AppError::NotFound("deployment"))
 }
@@ -72,8 +67,10 @@ pub async fn deployment_logs(
 ) -> ApiResult<impl IntoResponse> {
     let id = parse_id(&id)?;
     let deployment = state
-        .store
-        .read(|d| d.deployment(id).cloned())
+        .db
+        .deployments()
+        .get(id)
+        .await?
         .ok_or(AppError::NotFound("deployment"))?;
     let bytes = match tokio::fs::read(deploy::log_path(&state, id)).await {
         Ok(b) => b,
@@ -88,9 +85,15 @@ pub async fn deployment_logs(
     );
     Ok((
         [
-            (header::CONTENT_TYPE, "text/plain; charset=utf-8".to_string()),
+            (
+                header::CONTENT_TYPE,
+                "text/plain; charset=utf-8".to_string(),
+            ),
             (header::HeaderName::from_static("x-log-offset"), next),
-            (header::HeaderName::from_static("x-deploy-done"), done.to_string()),
+            (
+                header::HeaderName::from_static("x-deploy-done"),
+                done.to_string(),
+            ),
         ],
         bytes[start..].to_vec(),
     ))

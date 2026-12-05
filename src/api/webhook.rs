@@ -3,10 +3,10 @@
  * that track the pushed repository and branch.
  */
 
+use axum::Json;
 use axum::body::Bytes;
 use axum::extract::State;
 use axum::http::HeaderMap;
-use axum::Json;
 use hmac::{Hmac, Mac};
 use serde_json::{Value, json};
 use sha2::Sha256;
@@ -86,26 +86,32 @@ pub async fn github_webhook(
 
     let keys: Vec<String> = push.repository.urls().map(normalize_repo_url).collect();
 
-    let targets: Vec<App> = state.store.read(|d| {
-        d.apps
-            .iter()
-            .filter(|a| a.branch == branch && keys.contains(&normalize_repo_url(&a.repo_url)))
-            .cloned()
-            .collect()
-    });
+    let targets: Vec<App> = state
+        .db
+        .apps()
+        .on_branch(branch)
+        .await?
+        .into_iter()
+        .filter(|a| keys.contains(&normalize_repo_url(&a.repo_url)))
+        .collect();
 
     let mut deployed = Vec::new();
     let mut skipped = Vec::new();
 
     for app in targets {
-        match deploy::start(&state, app.id, Trigger::Webhook) {
+        match deploy::start(&state, app.id, Trigger::Webhook).await {
             Ok(dep) => deployed.push(json!({ "app": app.name, "deployment": dep.id })),
             Err(AppError::Conflict(m)) => skipped.push(json!({ "app": app.name, "reason": m })),
             Err(e) => return Err(e),
         }
     }
 
-    log::info!("webhook push to {branch}: {} deploy(s) started", deployed.len());
-    
-    Ok(Json(json!({ "ok": true, "deployed": deployed, "skipped": skipped })))
+    log::info!(
+        "webhook push to {branch}: {} deploy(s) started",
+        deployed.len()
+    );
+
+    Ok(Json(
+        json!({ "ok": true, "deployed": deployed, "skipped": skipped }),
+    ))
 }

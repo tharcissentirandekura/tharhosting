@@ -7,7 +7,7 @@
  */
 
 use tharhosting::config::Config;
-use tharhosting::db::store::Store;
+use tharhosting::db::database::Database;
 use tharhosting::state::AppState;
 use tharhosting::tools::github_app::GithubApp;
 
@@ -38,15 +38,15 @@ async fn main() {
             std::process::exit(1);
         }
     }
-
-    let store = match Store::open(config.db_path()) {
-        Ok(s) => s,
+    let database_path = config.database_path();
+    let db = match Database::open(&database_path).await {
+        Ok(db) => db,
         Err(e) => {
-            log::error!("cannot open {}: {e}", config.db_path().display());
+            log::error!("cannot open {}: {e}", database_path.display());
             std::process::exit(1);
         }
     };
-    match store.write(|d| d.recover_interrupted()) {
+    match db.deployments().recover_interrupted().await {
         Ok(0) => {}
         Ok(n) => log::warn!("marked {n} interrupted deployment(s) as failed"),
         Err(e) => log::error!("cannot write db: {e}"),
@@ -82,9 +82,9 @@ async fn main() {
 
     let addr = format!("{}:{}", config.host, config.port);
     log::info!("data dir: {}", config.data_dir.display());
-    
+
     // Build the api router.
-    let app = tharhosting::api::router(AppState::new(config, store).with_github(github));
+    let app = tharhosting::api::router(AppState::new(config, db).with_github(github));
     let address_binding = tokio::net::TcpListener::bind(&addr).await;
     let listener = match address_binding {
         Ok(tcp) => tcp,

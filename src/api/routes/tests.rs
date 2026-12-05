@@ -10,14 +10,14 @@ use tower::ServiceExt;
 
 use super::*;
 use crate::config::Config;
-use crate::db::store::Store;
+use crate::db::database::Database;
 
 struct Harness {
     state: AppState,
     _dir: tempfile::TempDir,
 }
 
-fn harness(token: Option<&str>, secret: Option<&str>) -> Harness {
+async fn harness(token: Option<&str>, secret: Option<&str>) -> Harness {
     let dir = tempfile::tempdir().unwrap();
     let config = Config {
         host: "127.0.0.1".into(),
@@ -35,9 +35,9 @@ fn harness(token: Option<&str>, secret: Option<&str>) -> Harness {
         github_app_id: None,
         github_app_key: None,
     };
-    let store = Store::open(config.db_path()).unwrap();
+    let db = Database::open(&config.database_path()).await.unwrap();
     Harness {
-        state: AppState::new(config, store),
+        state: AppState::new(config, db),
         _dir: dir,
     }
 }
@@ -77,7 +77,7 @@ fn new_app(name: &str) -> Value {
 
 #[tokio::test]
 async fn app_crud() {
-    let h = harness(None, None);
+    let h = harness(None, None).await;
     let (s, v) = call(&h, "POST", "/api/apps", Some(new_app("site")), &[]).await;
     assert_eq!(s, StatusCode::CREATED, "{v}");
     assert_eq!(v["app"]["status"], "created");
@@ -127,7 +127,7 @@ async fn wait_for_deploy(h: &Harness, dep_id: &str) -> Value {
 
 #[tokio::test]
 async fn failed_clone_marks_deploy_and_app_failed() {
-    let h = harness(None, None);
+    let h = harness(None, None).await;
     call(&h, "POST", "/api/apps", Some(new_app("site")), &[]).await;
     let (s, dep) = call(&h, "POST", "/api/apps/site/deploy", None, &[]).await;
     assert_eq!(s, StatusCode::ACCEPTED);
@@ -149,12 +149,26 @@ async fn failed_clone_marks_deploy_and_app_failed() {
 
 #[tokio::test]
 async fn token_is_required_when_configured() {
-    let h = harness(Some("s3cret"), None);
+    let h = harness(Some("s3cret"), None).await;
     let (s, _) = call(&h, "GET", "/api/apps", None, &[]).await;
     assert_eq!(s, StatusCode::UNAUTHORIZED);
-    let (s, _) = call(&h, "GET", "/api/apps", None, &[("authorization", "Bearer nope")]).await;
+    let (s, _) = call(
+        &h,
+        "GET",
+        "/api/apps",
+        None,
+        &[("authorization", "Bearer nope")],
+    )
+    .await;
     assert_eq!(s, StatusCode::UNAUTHORIZED);
-    let (s, _) = call(&h, "GET", "/api/apps", None, &[("authorization", "Bearer s3cret")]).await;
+    let (s, _) = call(
+        &h,
+        "GET",
+        "/api/apps",
+        None,
+        &[("authorization", "Bearer s3cret")],
+    )
+    .await;
     assert_eq!(s, StatusCode::OK);
     // Health stays open.
     let (s, _) = call(&h, "GET", "/health", None, &[]).await;
@@ -169,7 +183,7 @@ fn sign(secret: &str, body: &str) -> String {
 
 #[tokio::test]
 async fn github_push_triggers_matching_apps_only() {
-    let h = harness(None, Some("hook"));
+    let h = harness(None, Some("hook")).await;
     call(&h, "POST", "/api/apps", Some(new_app("site")), &[]).await;
     call(
         &h,
@@ -220,7 +234,7 @@ async fn github_push_triggers_matching_apps_only() {
 #[tokio::test]
 async fn health_is_open_at_root_and_under_api() {
     // A token is configured but none is sent: health must still answer.
-    let h = harness(Some("t"), None);
+    let h = harness(Some("t"), None).await;
     for uri in ["/", "/health", "/api/health"] {
         let (s, v) = call(&h, "GET", uri, None, &[]).await;
         assert_eq!(s, StatusCode::OK, "{uri}");
@@ -230,7 +244,7 @@ async fn health_is_open_at_root_and_under_api() {
 
 #[tokio::test]
 async fn api_index_lists_routes_and_needs_the_token() {
-    let h = harness(Some("t"), None);
+    let h = harness(Some("t"), None).await;
 
     let (s, _) = call(&h, "GET", "/api", None, &[]).await;
     assert_eq!(s, StatusCode::UNAUTHORIZED);
@@ -239,14 +253,18 @@ async fn api_index_lists_routes_and_needs_the_token() {
     assert_eq!(s, StatusCode::OK, "{v}");
     assert_eq!(v["name"], "tharhosting");
     let routes = v["routes"].as_array().unwrap();
-    assert!(routes.iter().any(|r| r["method"] == "POST" && r["path"] == "/api/apps"));
+    assert!(
+        routes
+            .iter()
+            .any(|r| r["method"] == "POST" && r["path"] == "/api/apps")
+    );
 }
 
 /// Guards the hand-written route list against typos and stale entries: every
 /// listed method and path must reach a real handler.
 #[tokio::test]
 async fn every_listed_route_exists() {
-    let h = harness(Some("t"), None);
+    let h = harness(Some("t"), None).await;
     let auth = [("authorization", "Bearer t")];
     let (_, v) = call(&h, "GET", "/api", None, &auth).await;
 
