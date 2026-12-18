@@ -129,3 +129,8 @@ impl Deployment {
         }
     }
 }
+
+#[derive(Deserialize)]
+pub struct RollbackBody {
+    pub target_deployment_id: Option<String>,
+}

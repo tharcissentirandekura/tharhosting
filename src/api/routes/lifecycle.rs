@@ -5,10 +5,9 @@
 use axum::Json;
 use axum::extract::{Path, State};
 use axum::http::StatusCode;
-
 use super::super::error::{ApiResult, AppError};
 use super::shared::{AppView, ensure_idle, find_app, view};
-use crate::db::model::{AppStatus, Deployment, Trigger};
+use crate::db::model::{AppStatus, Deployment, RollbackBody, Trigger};
 use crate::deploy;
 use crate::state::AppState;
 use crate::tools::docker;
@@ -76,10 +75,44 @@ pub async fn stop_app(
     set_running(&state, &key, false).await
 }
 
-/** `POST /api/apps/{app}/start`: starts the app's stopped container. */
-pub async fn start_app(
+/** `POST /api/apps/{app}/restart`: restarts the app's stopped container. */
+pub async fn restart_app(
     State(state): State<AppState>,
     Path(key): Path<String>,
 ) -> ApiResult<Json<AppView>> {
     set_running(&state, &key, true).await
+}
+
+/** `POST /api/apps/{app}/rollback`: rollback to the previous deployment */
+pub async fn roll_back(
+    State(state): State<AppState>,
+    Path(key): Path<String>,
+    deployment: Option<Json<RollbackBody>>,
+) -> ApiResult<Json<AppView>> {
+    let app = find_app(&state, &key).await?;
+    // make sure the app is not running
+    ensure_idle(&state, &app);
+
+    let currend_id = app
+        .current_deployment
+        .clone()
+        .ok_or_else(|| AppError::Conflict("app has never been deployed".into()))?;
+
+    let target_id = deployment
+        .and_then(|Json(b)| b.target_deployment_id)
+        .ok_or_else(|| {
+            AppError::BadRequest("resolve previous deployment in service layer".into())
+        })?;
+
+    if target_id == currend_id.to_string() {
+        return Err(AppError::Conflict(
+            "target deployment is already active".into(),
+        ));
+    }
+    // TODO:
+    // may be do this as atomic operation and add per app lock to avoid?
+    // start and verify target deployment  containers and health check on that
+    // set current deployment = target id and mark status of the app as running
+    // stop old containers and
+    Err(AppError::Internal("implement lifecycle::rollback".into()))
 }

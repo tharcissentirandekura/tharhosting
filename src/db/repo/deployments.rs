@@ -78,6 +78,7 @@ impl<'a> DeploymentRepo<'a> {
             .bind(dep.finished_at)
             .execute(&mut *tx)
             .await?;
+        // commit transaction
         tx.commit().await?;
         Ok(true)
     }

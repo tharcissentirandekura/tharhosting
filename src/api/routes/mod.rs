@@ -21,7 +21,7 @@ use axum::{Router, middleware};
 use self::apps::{create_app, delete_app, get_app, list_apps, update_app};
 use self::deployments::{deployment_logs, get_deployment, list_deployments};
 use self::index::{health, index};
-use self::lifecycle::{deploy_app, start_app, stop_app};
+use self::lifecycle::{deploy_app, restart_app, stop_app};
 use super::auth::require_token;
 use super::logging::log_requests;
 use super::webhook::github_webhook;
@@ -45,7 +45,7 @@ pub fn router(state: AppState) -> Router {
         )
         .route("/apps/{app}/deploy", post(deploy_app))
         .route("/apps/{app}/stop", post(stop_app))
-        .route("/apps/{app}/start", post(start_app))
+        .route("/apps/{app}/start", post(restart_app))
         .route("/apps/{app}/deployments", get(list_deployments))
         .route("/deployments/{id}", get(get_deployment))
         .route("/deployments/{id}/logs", get(deployment_logs))
