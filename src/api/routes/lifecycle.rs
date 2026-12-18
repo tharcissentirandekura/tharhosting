@@ -5,11 +5,9 @@
 use axum::Json;
 use axum::extract::{Path, State};
 use axum::http::StatusCode;
-use chrono::format::Item::Error;
-
 use super::super::error::{ApiResult, AppError};
 use super::shared::{AppView, ensure_idle, find_app, view};
-use crate::db::model::{AppStatus, Deployment, Trigger, RollbackBody};
+use crate::db::model::{AppStatus, Deployment, RollbackBody, Trigger};
 use crate::deploy;
 use crate::state::AppState;
 use crate::tools::docker;
@@ -90,7 +88,7 @@ pub async fn roll_back(
     State(state): State<AppState>,
     Path(key): Path<String>,
     deployment: Option<Json<RollbackBody>>,
-)-> ApiResult<Json<AppView>>{
+) -> ApiResult<Json<AppView>> {
     let app = find_app(&state, &key).await?;
     // make sure the app is not running
     ensure_idle(&state, &app);
@@ -102,15 +100,19 @@ pub async fn roll_back(
 
     let target_id = deployment
         .and_then(|Json(b)| b.target_deployment_id)
-        .ok_or_else(|| AppError::BadRequest("resolve previous deployment in service layer".into()))?;
+        .ok_or_else(|| {
+            AppError::BadRequest("resolve previous deployment in service layer".into())
+        })?;
 
-    if target_id == currend_id.to_string(){
-        return Err(AppError::Conflict("target deployment is already active".into()));
+    if target_id == currend_id.to_string() {
+        return Err(AppError::Conflict(
+            "target deployment is already active".into(),
+        ));
     }
     // TODO:
     // may be do this as atomic operation and add per app lock to avoid?
     // start and verify target deployment  containers and health check on that
     // set current deployment = target id and mark status of the app as running
-    // stop old containers and 
+    // stop old containers and
     Err(AppError::Internal("implement lifecycle::rollback".into()))
 }
