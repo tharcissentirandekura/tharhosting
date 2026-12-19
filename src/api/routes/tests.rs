@@ -82,6 +82,7 @@ async fn app_crud() {
     assert_eq!(s, StatusCode::CREATED, "{v}");
     assert_eq!(v["app"]["status"], "created");
     assert_eq!(v["app"]["branch"], "main");
+    assert_eq!(v["app"]["dockerfile"], "Dockerfile");
     assert!(v["app"]["host_port"].as_u64().unwrap() >= 20000);
 
     let (s, _) = call(&h, "POST", "/api/apps", Some(new_app("site")), &[]).await;

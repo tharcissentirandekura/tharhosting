@@ -7,7 +7,8 @@ use axum::extract::{Path, State};
 use axum::http::StatusCode;
 
 use super::super::error::{ApiResult, AppError};
-use super::shared::{AppView, ensure_idle, find_app, view};
+use super::super::responses::{AppView, app_view};
+use super::shared::{ensure_idle, find_app};
 use crate::db::model::{AppStatus, Deployment, Trigger};
 use crate::deploy;
 use crate::state::AppState;
@@ -65,7 +66,7 @@ async fn set_running(state: &AppState, key: &str, run: bool) -> ApiResult<Json<A
 
     let container = docker::container_state(docker_bin, &app).await;
 
-    Ok(Json(view(state, app, container)))
+    Ok(Json(app_view(state, app, container)))
 }
 
 /** `POST /api/apps/{app}/stop`: stops the app's container. */

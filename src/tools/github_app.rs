@@ -16,7 +16,7 @@ use jsonwebtoken::{Algorithm, EncodingKey, Header};
 use reqwest::{Method, RequestBuilder, StatusCode};
 use serde::{Deserialize, Serialize};
 
-use crate::api::validation::normalize_repo_url;
+use crate::domain::repository::normalize_repo_url;
 
 /**
  * The JWT claims GitHub expects when an app authenticates as itself.

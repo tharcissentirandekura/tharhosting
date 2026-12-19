@@ -12,9 +12,10 @@ use std::collections::HashSet;
 use uuid::Uuid;
 
 use super::super::error::{ApiResult, AppError};
-use super::super::payloads::*;
+use super::super::requests::*;
+use super::super::responses::{AppView, app_view};
 use super::super::validation::*;
-use super::shared::{AppView, ensure_idle, find_app, view};
+use super::shared::{ensure_idle, find_app};
 use crate::db::errors::DbError;
 use crate::db::model::{App, AppStatus, Trigger};
 use crate::db::repo::AppPatch;
@@ -29,7 +30,9 @@ use crate::tools::docker;
 pub async fn list_apps(State(state): State<AppState>) -> ApiResult<Json<Vec<AppView>>> {
     let apps = state.db.apps().list().await?;
     Ok(Json(
-        apps.into_iter().map(|a| view(&state, a, None)).collect(),
+        apps.into_iter()
+            .map(|a| app_view(&state, a, None))
+            .collect(),
     ))
 }
 
@@ -42,7 +45,7 @@ pub async fn get_app(
 ) -> ApiResult<Json<AppView>> {
     let app = find_app(&state, &key).await?;
     let container = docker::container_state(&state.config.docker_bin, &app).await;
-    Ok(Json(view(&state, app, container)))
+    Ok(Json(app_view(&state, app, container)))
 }
 
 /**
@@ -105,7 +108,7 @@ pub async fn create_app(
 
     Ok((
         StatusCode::CREATED,
-        Json(json!({ "app": view(&state, app, None), "deployment": deployment })),
+        Json(json!({ "app": app_view(&state, app, None), "deployment": deployment })),
     ))
 }
 
@@ -151,7 +154,7 @@ pub async fn update_app(
         .ok_or(AppError::NotFound("app"))?;
 
     // Changes take effect on the next deploy.
-    Ok(Json(view(&state, app, None)))
+    Ok(Json(app_view(&state, app, None)))
 }
 
 /**

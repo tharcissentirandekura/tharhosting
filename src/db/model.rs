@@ -9,6 +9,8 @@ use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
+pub use crate::domain::app::default_dockerfile;
+
 /**
  * Where an app is in its lifecycle.
  */
@@ -48,15 +50,6 @@ pub enum Trigger {
     Manual,
     /** Started by a GitHub push event. */
     Webhook,
-}
-
-/**
- * The Dockerfile used when an app doesn't name one: `Dockerfile` at the
- * repository root. The API's create request defaults to it, and so does the
- * `dockerfile` column.
- */
-pub fn default_dockerfile() -> String {
-    "Dockerfile".into()
 }
 
 /**

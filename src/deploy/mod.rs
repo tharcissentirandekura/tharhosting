@@ -1,5 +1,5 @@
 /*!
- * The deploy pipeline: clone → docker build → swap container.
+ * The deploy pipeline: clone -> docker build -> swap container.
  */
 
 use std::path::Path;
@@ -8,8 +8,8 @@ use chrono::Utc;
 use uuid::Uuid;
 
 use crate::api::error::AppError;
-use crate::api::validation::normalize_repo_url;
 use crate::db::model::{AppStatus, Deployment, Trigger};
+use crate::domain::repository::normalize_repo_url;
 use crate::state::AppState;
 use crate::tools::process::log_line;
 use crate::tools::{docker, git};
@@ -174,13 +174,15 @@ async fn pipeline(
     dep_id: Uuid,
     log: &Path,
 ) -> Result<(Option<String>, String), Failure> {
-    let cfg = &state.config;
+    let configuration = &state.config;
+    // update the app state to building
     state
         .db
         .deployments()
         .mark_building(dep_id)
         .await
         .map_err(|e| e.to_string())?;
+    // get the app by the app id if it exists
     let app = state
         .db
         .apps()
@@ -188,7 +190,7 @@ async fn pipeline(
         .await
         .map_err(|e| e.to_string())?
         .ok_or_else(|| "app was deleted".to_string())?;
-
+    // log the deploy progress 
     log_line(
         log,
         &format!(
@@ -199,17 +201,18 @@ async fn pipeline(
             Utc::now().to_rfc3339()
         ),
     );
-
-    let src = cfg.builds_dir().join(app.id.to_string());
+    // try to clear build directory
+    let src = configuration.builds_dir().join(app.id.to_string());
     if src.exists() {
         tokio::fs::remove_dir_all(&src)
             .await
             .map_err(|e| format!("cannot clear build dir: {e}"))?;
     }
-    tokio::fs::create_dir_all(cfg.builds_dir())
+    // create build dir if it doesn't exist
+    tokio::fs::create_dir_all(configuration.builds_dir())
         .await
         .map_err(|e| format!("cannot create build dir: {e}"))?;
-
+    // get the github app token
     let token = match &state.github {
         Some(gh) => gh.token_for_repo(&app.repo_url).await?,
         None => None,
@@ -222,8 +225,10 @@ async fn pipeline(
         }
         None => app.repo_url.clone(),
     };
-    git::clone(&cfg.git_bin, &url, &app.branch, &src, log, token.as_deref()).await?;
-    let commit = git::head_commit(&cfg.git_bin, &src).await.ok();
+    // clone the repository using the github app token
+    // get the latest commit so we can deploy
+    git::clone(&configuration.git_bin, &url, &app.branch, &src, log, token.as_deref()).await?;
+    let commit = git::head_commit(&configuration.git_bin, &src).await.ok();
 
     if let Some(c) = &commit {
         log_line(log, &format!("==> commit {c}"));
@@ -242,10 +247,10 @@ async fn pipeline(
 
     let tag = &dep_id.simple().to_string()[..12];
     let image = format!("{}:{tag}", app.image_repo());
-    docker::build(&cfg.docker_bin, &app, &image, &src, log).await?;
+    docker::build(&configuration.docker_bin, &app, &image, &src, log).await?;
 
     log_line(log, "==> starting container");
-    docker::replace_container(&cfg.docker_bin, &app, &image, &cfg.app_bind, log)
+    docker::replace_container(&configuration.docker_bin, &app, &image, &configuration.app_bind, log)
         .await
         .map_err(|msg| Failure {
             msg,
@@ -253,7 +258,7 @@ async fn pipeline(
         })?;
     log_line(
         log,
-        &format!("==> live at http://{}:{}", cfg.public_host, app.host_port),
+        &format!("==> live at http://{}:{}", configuration.public_host, app.host_port),
     );
     Ok((commit, image))
 }

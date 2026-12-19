@@ -8,6 +8,7 @@ use axum::response::{IntoResponse, Response};
 use serde_json::json;
 
 use crate::db::errors::DbError;
+use crate::domain::validation::ValidationError;
 
 /**
  * Application error type for the HTTP API.
@@ -62,6 +63,15 @@ impl From<DbError> for AppError {
             DbError::Conflict(_) => AppError::Conflict(e.to_string()),
             DbError::Internal(m) => AppError::Internal(m),
         }
+    }
+}
+
+/**
+ * Maps domain validation failures to HTTP 400 responses.
+ */
+impl From<ValidationError> for AppError {
+    fn from(e: ValidationError) -> Self {
+        AppError::BadRequest(e.to_string())
     }
 }
 

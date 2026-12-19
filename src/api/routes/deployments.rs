@@ -10,7 +10,7 @@ use axum::response::IntoResponse;
 use uuid::Uuid;
 
 use super::super::error::{ApiResult, AppError};
-use super::super::payloads::LogQuery;
+use super::super::requests::LogQuery;
 use super::shared::find_app;
 use crate::db::model::{Deployment, DeploymentStatus};
 use crate::deploy;

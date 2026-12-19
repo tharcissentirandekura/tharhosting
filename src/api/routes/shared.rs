@@ -1,9 +1,7 @@
 /*!
- * Helpers shared by the route handlers: looking up apps, guarding against
- * concurrent deploys, and the JSON shape returned for an app.
+ * Helpers shared by route handlers: looking up apps and guarding against
+ * concurrent deploys.
  */
-
-use serde::Serialize;
 
 use super::super::error::{ApiResult, AppError};
 use crate::db::model::App;
@@ -32,30 +30,5 @@ pub fn ensure_idle(state: &AppState, app: &App) -> ApiResult<()> {
         ))
     } else {
         Ok(())
-    }
-}
-
-/**
- * What the API returns for an app: the stored fields plus its public URL and
- * live container state.
- */
-#[derive(Serialize)]
-pub struct AppView {
-    #[serde(flatten)]
-    app: App,
-    /** The public URL of the app. */
-    url: String,
-    /** Live container state from docker, if a container exists. */
-    container: Option<String>,
-}
-
-/**
- * Wraps `app` into an [`AppView`], adding its public URL.
- */
-pub fn view(state: &AppState, app: App, container: Option<String>) -> AppView {
-    AppView {
-        url: format!("http://{}:{}", state.config.public_host, app.host_port),
-        app,
-        container,
     }
 }

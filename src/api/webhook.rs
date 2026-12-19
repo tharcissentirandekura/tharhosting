@@ -12,10 +12,10 @@ use serde_json::{Value, json};
 use sha2::Sha256;
 
 use super::error::{ApiResult, AppError};
-use super::github::GithubPush;
-use super::validation::normalize_repo_url;
+use super::requests::GithubPush;
 use crate::db::model::{App, Trigger};
 use crate::deploy;
+use crate::domain::repository::normalize_repo_url;
 use crate::state::AppState;
 
 /**
