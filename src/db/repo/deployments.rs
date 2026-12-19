@@ -181,10 +181,7 @@ impl<'a> DeploymentRepo<'a> {
             .bind(now)
             .execute(&mut *tx)
             .await?;
-        sqlx::query(APPS)
-            .bind(now)
-            .execute(&mut *tx)
-            .await?;
+        sqlx::query(APPS).bind(now).execute(&mut *tx).await?;
         tx.commit().await?;
         Ok(deps.rows_affected())
     }

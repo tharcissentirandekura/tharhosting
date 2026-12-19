@@ -190,7 +190,7 @@ async fn pipeline(
         .await
         .map_err(|e| e.to_string())?
         .ok_or_else(|| "app was deleted".to_string())?;
-    // log the deploy progress 
+    // log the deploy progress
     log_line(
         log,
         &format!(
@@ -227,7 +227,15 @@ async fn pipeline(
     };
     // clone the repository using the github app token
     // get the latest commit so we can deploy
-    git::clone(&configuration.git_bin, &url, &app.branch, &src, log, token.as_deref()).await?;
+    git::clone(
+        &configuration.git_bin,
+        &url,
+        &app.branch,
+        &src,
+        log,
+        token.as_deref(),
+    )
+    .await?;
     let commit = git::head_commit(&configuration.git_bin, &src).await.ok();
 
     if let Some(c) = &commit {
@@ -250,15 +258,24 @@ async fn pipeline(
     docker::build(&configuration.docker_bin, &app, &image, &src, log).await?;
 
     log_line(log, "==> starting container");
-    docker::replace_container(&configuration.docker_bin, &app, &image, &configuration.app_bind, log)
-        .await
-        .map_err(|msg| Failure {
-            msg,
-            replaced: true,
-        })?;
+    docker::replace_container(
+        &configuration.docker_bin,
+        &app,
+        &image,
+        &configuration.app_bind,
+        log,
+    )
+    .await
+    .map_err(|msg| Failure {
+        msg,
+        replaced: true,
+    })?;
     log_line(
         log,
-        &format!("==> live at http://{}:{}", configuration.public_host, app.host_port),
+        &format!(
+            "==> live at http://{}:{}",
+            configuration.public_host, app.host_port
+        ),
     );
     Ok((commit, image))
 }
