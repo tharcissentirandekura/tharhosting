@@ -31,7 +31,7 @@ services:
       - 4040:4040
     depends_on:
       - backend
-  frontend:
+  nginx:
     image: nginx:alpine 
     ports:
       - "8091:80"
