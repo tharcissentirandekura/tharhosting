@@ -6,14 +6,12 @@
  * - `apps`: app records (list, get, create, update, delete)
  * - `lifecycle`: deploy, start, stop
  * - `deployments`: deployment history and logs
- * - `shared`: helpers used by more than one handler file
  */
 
 mod apps;
 mod deployments;
 mod index;
 mod lifecycle;
-mod shared;
 
 use axum::routing::{get, post};
 use axum::{Router, middleware};

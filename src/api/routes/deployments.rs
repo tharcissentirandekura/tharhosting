@@ -11,7 +11,6 @@ use uuid::Uuid;
 
 use super::super::error::{ApiResult, AppError};
 use super::super::requests::LogQuery;
-use super::shared::find_app;
 use crate::context::AppContext;
 use crate::db::model::Deployment;
 
@@ -22,7 +21,7 @@ pub async fn list_deployments(
     State(context): State<AppContext>,
     Path(key): Path<String>,
 ) -> ApiResult<Json<Vec<Deployment>>> {
-    let app = find_app(&context, &key).await?;
+    let app = context.apps.get(&key).await?;
     let deps = context.deployment.list_for_app(app.id).await?;
     Ok(Json(deps))
 }
