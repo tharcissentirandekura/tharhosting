@@ -14,9 +14,8 @@ use sha2::Sha256;
 use super::error::{ApiResult, AppError};
 use super::requests::GithubPush;
 use crate::db::model::{App, Trigger};
-use crate::deploy;
 use crate::domain::repository::normalize_repo_url;
-use crate::state::AppState;
+use crate::state::AppContext;
 
 /**
  * Checks GitHub's `X-Hub-Signature-256` header against an HMAC-SHA256 of
@@ -54,11 +53,11 @@ fn verify_signature(secret: &str, headers: &HeaderMap, body: &[u8]) -> bool {
  * push payload is malformed.
  */
 pub async fn github_webhook(
-    State(state): State<AppState>,
+    State(context): State<AppContext>,
     headers: HeaderMap,
     body: Bytes,
 ) -> ApiResult<Json<Value>> {
-    if let Some(secret) = &state.config.webhook_secret
+    if let Some(secret) = &context.config.webhook_secret
         && !verify_signature(secret, &headers, &body)
     {
         return Err(AppError::Unauthorized);
@@ -86,7 +85,7 @@ pub async fn github_webhook(
 
     let keys: Vec<String> = push.repository.urls().map(normalize_repo_url).collect();
 
-    let targets: Vec<App> = state
+    let targets: Vec<App> = context
         .db
         .apps()
         .on_branch(branch)
@@ -99,7 +98,7 @@ pub async fn github_webhook(
     let mut skipped = Vec::new();
 
     for app in targets {
-        match deploy::start(&state, app.id, Trigger::Webhook).await {
+        match context.deployment.start(app.id, Trigger::Webhook).await {
             Ok(dep) => deployed.push(json!({ "app": app.name, "deployment": dep.id })),
             Err(AppError::Conflict(m)) => skipped.push(json!({ "app": app.name, "reason": m })),
             Err(e) => return Err(e),

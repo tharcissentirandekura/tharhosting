@@ -13,7 +13,7 @@ use crate::config::Config;
 use crate::db::database::Database;
 
 struct Harness {
-    state: AppState,
+    state: AppContext,
     _dir: tempfile::TempDir,
 }
 
@@ -37,7 +37,7 @@ async fn harness(token: Option<&str>, secret: Option<&str>) -> Harness {
     };
     let db = Database::open(&config.database_path()).await.unwrap();
     Harness {
-        state: AppState::new(config, db),
+        state: AppContext::new(config, db),
         _dir: dir,
     }
 }

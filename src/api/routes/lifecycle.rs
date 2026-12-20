@@ -10,8 +10,7 @@ use super::super::error::{ApiResult, AppError};
 use super::super::responses::{AppView, app_view};
 use super::shared::{ensure_idle, find_app};
 use crate::db::model::{AppStatus, Deployment, Trigger};
-use crate::deploy;
-use crate::state::AppState;
+use crate::state::AppContext;
 use crate::tools::docker;
 
 /**
@@ -19,68 +18,70 @@ use crate::tools::docker;
  * responds `202 Accepted` with the new deployment.
  */
 pub async fn deploy_app(
-    State(state): State<AppState>,
+    State(context): State<AppContext>,
     Path(key): Path<String>,
 ) -> ApiResult<(StatusCode, Json<Deployment>)> {
-    let app = find_app(&state, &key).await?;
-    let dep = deploy::start(&state, app.id, Trigger::Manual).await?;
+    let app = find_app(&context, &key).await?;
+    let dep = context.deployment.start(app.id, Trigger::Manual).await?;
     Ok((StatusCode::ACCEPTED, Json(dep)))
 }
 
-/**
- * Shared by the start and stop endpoints: starts the app's container if `run`
- * is true, stops it otherwise, and records the new status.
- *
- * # Errors
- *
- * 409 if a deploy is running or the app has never been deployed.
- */
-async fn set_running(state: &AppState, key: &str, run: bool) -> ApiResult<Json<AppView>> {
-    let app = find_app(state, key).await?;
-    // Ensure the app is idle before attempting to start or stop it.
-    ensure_idle(state, &app)?;
-    if app.current_deployment.is_none() {
-        return Err(AppError::Conflict("app has never been deployed".into()));
+impl AppContext {
+    /**
+     * Shared by the start and stop endpoints: starts the app's container if
+     * `run` is true, stops it otherwise, and records the new status.
+     *
+     * # Errors
+     *
+     * 409 if a deploy is running or the app has never been deployed.
+     */
+    async fn set_running(&self, key: &str, run: bool) -> ApiResult<Json<AppView>> {
+        let app = find_app(self, key).await?;
+        // Ensure the app is idle before attempting to start or stop it.
+        ensure_idle(self, &app)?;
+        if app.current_deployment.is_none() {
+            return Err(AppError::Conflict("app has never been deployed".into()));
+        }
+        let docker_bin = &self.config.docker_bin;
+        let res = if run {
+            docker::start(docker_bin, &app).await
+        } else {
+            docker::stop(docker_bin, &app).await
+        };
+        // Return an error if Docker fails to start or stop the container.
+        res.map_err(|e| AppError::Internal(format!("docker: {e}")))?;
+
+        let status = if run {
+            AppStatus::Running
+        } else {
+            AppStatus::Stopped
+        };
+        // Update the app's status in the database.
+        let app = self
+            .db
+            .apps()
+            .set_status(app.id, status)
+            .await?
+            .ok_or(AppError::NotFound("app"))?;
+
+        let container = docker::container_state(docker_bin, &app).await;
+
+        Ok(Json(app_view(self, app, container)))
     }
-    let docker_bin = &state.config.docker_bin;
-    let res = if run {
-        docker::start(docker_bin, &app).await
-    } else {
-        docker::stop(docker_bin, &app).await
-    };
-    // Return an error if Docker fails to start or stop the container.
-    res.map_err(|e| AppError::Internal(format!("docker: {e}")))?;
-
-    let status = if run {
-        AppStatus::Running
-    } else {
-        AppStatus::Stopped
-    };
-    // Update the app's status in the database.
-    let app = state
-        .db
-        .apps()
-        .set_status(app.id, status)
-        .await?
-        .ok_or(AppError::NotFound("app"))?;
-
-    let container = docker::container_state(docker_bin, &app).await;
-
-    Ok(Json(app_view(state, app, container)))
 }
 
 /** `POST /api/apps/{app}/stop`: stops the app's container. */
 pub async fn stop_app(
-    State(state): State<AppState>,
+    State(context): State<AppContext>,
     Path(key): Path<String>,
 ) -> ApiResult<Json<AppView>> {
-    set_running(&state, &key, false).await
+    context.set_running(&key, false).await
 }
 
 /** `POST /api/apps/{app}/start`: starts the app's stopped container. */
 pub async fn start_app(
-    State(state): State<AppState>,
+    State(context): State<AppContext>,
     Path(key): Path<String>,
 ) -> ApiResult<Json<AppView>> {
-    set_running(&state, &key, true).await
+    context.set_running(&key, true).await
 }

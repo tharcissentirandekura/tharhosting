@@ -8,7 +8,7 @@
 
 use tharhosting::config::Config;
 use tharhosting::db::database::Database;
-use tharhosting::state::AppState;
+use tharhosting::state::AppContext;
 use tharhosting::tools::github_app::GithubApp;
 
 /**
@@ -84,7 +84,7 @@ async fn main() {
     log::info!("data dir: {}", config.data_dir.display());
 
     // Build the api router.
-    let app = tharhosting::api::router(AppState::new(config, db).with_github(github));
+    let app = tharhosting::api::router(AppContext::new(config, db).with_github(github));
     let address_binding = tokio::net::TcpListener::bind(&addr).await;
     let listener = match address_binding {
         Ok(tcp) => tcp,

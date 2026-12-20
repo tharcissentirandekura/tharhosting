@@ -14,12 +14,14 @@ services:
     environment:
       THARHOSTING_HOST: 0.0.0.0
       THARHOSTING_DATA: /etc/data
+      THARHOSTING_GITHUB_APP_KEY_PATH: /run/secrets/github-app.pem
     volumes:
       # SQLite database, build checkouts and deploy logs.
       # A named volume, not a bind mount: SQLite's WAL mode needs shared
       # memory that macOS bind mounts don't reliably support.
       - db-data:/etc/data
       - /var/run/docker.sock:/var/run/docker.sock   
+      - ${HOME}/.config/tharhosting/tharhosting.2026-12-05.private-key.pem:/run/secrets/github-app.pem:ro
     restart: unless-stopped
   ngrok:
     image: ngrok/ngrok:latest

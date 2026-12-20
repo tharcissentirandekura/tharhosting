@@ -1,5 +1,5 @@
 -- no-tx
-PRAGMA foreign_keys = OFF;
+PRAGMA foreign_keys = ON;
 
 CREATE TABLE apps_new (
     id TEXT NOT NULL PRIMARY KEY,

@@ -13,18 +13,17 @@ use super::super::error::{ApiResult, AppError};
 use super::super::requests::LogQuery;
 use super::shared::find_app;
 use crate::db::model::{Deployment, DeploymentStatus};
-use crate::deploy;
-use crate::state::AppState;
+use crate::state::AppContext;
 
 /**
  * `GET /api/apps/{app}/deployments`: lists the app's deployments, newest first.
  */
 pub async fn list_deployments(
-    State(state): State<AppState>,
+    State(context): State<AppContext>,
     Path(key): Path<String>,
 ) -> ApiResult<Json<Vec<Deployment>>> {
-    let app = find_app(&state, &key).await?;
-    let deps = state.db.deployments().list_for_app(app.id).await?;
+    let app = find_app(&context, &key).await?;
+    let deps = context.db.deployments().list_for_app(app.id).await?;
     Ok(Json(deps))
 }
 
@@ -40,11 +39,11 @@ fn parse_id(id: &str) -> ApiResult<Uuid> {
  * `GET /api/deployments/{id}`: returns one deployment.
  */
 pub async fn get_deployment(
-    State(state): State<AppState>,
+    State(context): State<AppContext>,
     Path(id): Path<String>,
 ) -> ApiResult<Json<Deployment>> {
     let id = parse_id(&id)?;
-    state
+    context
         .db
         .deployments()
         .get(id)
@@ -61,18 +60,18 @@ pub async fn get_deployment(
  * deployment has finished, so a client knows when to stop polling.
  */
 pub async fn deployment_logs(
-    State(state): State<AppState>,
+    State(context): State<AppContext>,
     Path(id): Path<String>,
     Query(q): Query<LogQuery>,
 ) -> ApiResult<impl IntoResponse> {
     let id = parse_id(&id)?;
-    let deployment = state
+    let deployment = context
         .db
         .deployments()
         .get(id)
         .await?
         .ok_or(AppError::NotFound("deployment"))?;
-    let bytes = match tokio::fs::read(deploy::log_path(&state, id)).await {
+    let bytes = match tokio::fs::read(context.deployment.log_path(id)).await {
         Ok(b) => b,
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => Vec::new(),
         Err(e) => return Err(e.into()),

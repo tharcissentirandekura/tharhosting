@@ -25,7 +25,7 @@ use self::lifecycle::{deploy_app, start_app, stop_app};
 use super::auth::require_token;
 use super::logging::log_requests;
 use super::webhook::github_webhook;
-use crate::state::AppState;
+use crate::state::AppContext;
 
 /**
  * Builds the HTTP router.
@@ -35,7 +35,7 @@ use crate::state::AppState;
  * - Everything else under `/api`, including the route list at `/api`, requires
  *   the bearer token when one is configured.
  */
-pub fn router(state: AppState) -> Router {
+pub fn router(context: AppContext) -> Router {
     let protected = Router::new()
         .route("/", get(index))
         .route("/apps", get(list_apps).post(create_app))
@@ -49,7 +49,10 @@ pub fn router(state: AppState) -> Router {
         .route("/apps/{app}/deployments", get(list_deployments))
         .route("/deployments/{id}", get(get_deployment))
         .route("/deployments/{id}/logs", get(deployment_logs))
-        .layer(middleware::from_fn_with_state(state.clone(), require_token));
+        .layer(middleware::from_fn_with_state(
+            context.clone(),
+            require_token,
+        ));
 
     // `/api/health` is added after the token layer above, so it is not covered
     // by it and monitors can reach it without credentials.
@@ -62,7 +65,7 @@ pub fn router(state: AppState) -> Router {
         .nest("/api", api)
         // Added last so it wraps every route above, including failed requests.
         .layer(middleware::from_fn(log_requests))
-        .with_state(state)
+        .with_state(context)
 }
 
 #[cfg(test)]

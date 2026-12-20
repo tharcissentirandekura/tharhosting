@@ -5,13 +5,13 @@
 
 use super::super::error::{ApiResult, AppError};
 use crate::db::model::App;
-use crate::state::AppState;
+use crate::state::AppContext;
 
 /**
  * Finds an app by id or name, or fails with 404.
  */
-pub async fn find_app(state: &AppState, key: &str) -> ApiResult<App> {
-    state
+pub async fn find_app(context: &AppContext, key: &str) -> ApiResult<App> {
+    context
         .db
         .apps()
         .find(key)
@@ -23,8 +23,8 @@ pub async fn find_app(state: &AppState, key: &str) -> ApiResult<App> {
  * Fails with 409 if `app` has a deploy running, so that it can't be deleted,
  * started or stopped mid-deploy.
  */
-pub fn ensure_idle(state: &AppState, app: &App) -> ApiResult<()> {
-    if state.is_deploying(app.id) {
+pub fn ensure_idle(context: &AppContext, app: &App) -> ApiResult<()> {
+    if context.is_deploying(app.id) {
         Err(AppError::Conflict(
             "a deploy is in progress for this app".into(),
         ))
