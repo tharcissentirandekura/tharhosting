@@ -13,9 +13,10 @@ use sha2::Sha256;
 
 use super::error::{ApiResult, AppError};
 use super::requests::GithubPush;
-use crate::db::model::{App, Trigger};
+use crate::context::AppContext;
+use crate::db::model::Trigger;
+use crate::domain::app::App;
 use crate::domain::repository::normalize_repo_url;
-use crate::state::AppContext;
 
 /**
  * Checks GitHub's `X-Hub-Signature-256` header against an HMAC-SHA256 of
@@ -86,9 +87,8 @@ pub async fn github_webhook(
     let keys: Vec<String> = push.repository.urls().map(normalize_repo_url).collect();
 
     let targets: Vec<App> = context
-        .db
-        .apps()
-        .on_branch(branch)
+        .apps
+        .list_on_branch(branch)
         .await?
         .into_iter()
         .filter(|a| keys.contains(&normalize_repo_url(&a.repo_url)))

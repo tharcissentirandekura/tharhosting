@@ -6,14 +6,12 @@
  * - `apps`: app records (list, get, create, update, delete)
  * - `lifecycle`: deploy, start, stop
  * - `deployments`: deployment history and logs
- * - `shared`: helpers used by more than one handler file
  */
 
 mod apps;
 mod deployments;
 mod index;
 mod lifecycle;
-mod shared;
 
 use axum::routing::{get, post};
 use axum::{Router, middleware};
@@ -25,7 +23,7 @@ use self::lifecycle::{deploy_app, start_app, stop_app};
 use super::auth::require_token;
 use super::logging::log_requests;
 use super::webhook::github_webhook;
-use crate::state::AppContext;
+use crate::context::AppContext;
 
 /**
  * Builds the HTTP router.

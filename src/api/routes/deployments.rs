@@ -11,9 +11,8 @@ use uuid::Uuid;
 
 use super::super::error::{ApiResult, AppError};
 use super::super::requests::LogQuery;
-use super::shared::find_app;
-use crate::db::model::{Deployment, DeploymentStatus};
-use crate::state::AppContext;
+use crate::context::AppContext;
+use crate::db::model::Deployment;
 
 /**
  * `GET /api/apps/{app}/deployments`: lists the app's deployments, newest first.
@@ -22,8 +21,8 @@ pub async fn list_deployments(
     State(context): State<AppContext>,
     Path(key): Path<String>,
 ) -> ApiResult<Json<Vec<Deployment>>> {
-    let app = find_app(&context, &key).await?;
-    let deps = context.db.deployments().list_for_app(app.id).await?;
+    let app = context.apps.get(&key).await?;
+    let deps = context.deployment.list_for_app(app.id).await?;
     Ok(Json(deps))
 }
 
@@ -43,13 +42,7 @@ pub async fn get_deployment(
     Path(id): Path<String>,
 ) -> ApiResult<Json<Deployment>> {
     let id = parse_id(&id)?;
-    context
-        .db
-        .deployments()
-        .get(id)
-        .await?
-        .map(Json)
-        .ok_or(AppError::NotFound("deployment"))
+    Ok(Json(context.deployment.get(id).await?))
 }
 
 /**
@@ -65,35 +58,22 @@ pub async fn deployment_logs(
     Query(q): Query<LogQuery>,
 ) -> ApiResult<impl IntoResponse> {
     let id = parse_id(&id)?;
-    let deployment = context
-        .db
-        .deployments()
-        .get(id)
-        .await?
-        .ok_or(AppError::NotFound("deployment"))?;
-    let bytes = match tokio::fs::read(context.deployment.log_path(id)).await {
-        Ok(b) => b,
-        Err(e) if e.kind() == std::io::ErrorKind::NotFound => Vec::new(),
-        Err(e) => return Err(e.into()),
-    };
-    let start = (q.offset as usize).min(bytes.len());
-    let next = bytes.len().to_string();
-    let done = matches!(
-        deployment.status,
-        DeploymentStatus::Succeeded | DeploymentStatus::Failed
-    );
+    let logs = context.deployment.read_logs(id, q.offset).await?;
     Ok((
         [
             (
                 header::CONTENT_TYPE,
                 "text/plain; charset=utf-8".to_string(),
             ),
-            (header::HeaderName::from_static("x-log-offset"), next),
+            (
+                header::HeaderName::from_static("x-log-offset"),
+                logs.next_offset.to_string(),
+            ),
             (
                 header::HeaderName::from_static("x-deploy-done"),
-                done.to_string(),
+                logs.done.to_string(),
             ),
         ],
-        bytes[start..].to_vec(),
+        logs.bytes,
     ))
 }

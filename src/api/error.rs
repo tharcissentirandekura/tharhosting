@@ -8,6 +8,7 @@ use axum::response::{IntoResponse, Response};
 use serde_json::json;
 
 use crate::db::errors::DbError;
+use crate::domain::app::DomainError;
 use crate::domain::validation::ValidationError;
 
 /**
@@ -72,6 +73,15 @@ impl From<DbError> for AppError {
 impl From<ValidationError> for AppError {
     fn from(e: ValidationError) -> Self {
         AppError::BadRequest(e.to_string())
+    }
+}
+
+/**
+ * Maps domain rule violations to HTTP 409 responses.
+ */
+impl From<DomainError> for AppError {
+    fn from(e: DomainError) -> Self {
+        AppError::Conflict(e.to_string())
     }
 }
 

@@ -1,5 +1,5 @@
 use sqlx::SqlitePool;
-
+//TODO: in progress file for job queue processor
 pub struct JobRepository<'a>{
     pool: &'a SqlitePool,
 }

@@ -6,5 +6,5 @@
 mod apps;
 mod deployments;
 
-pub use apps::{AppPatch, AppRepo};
+pub use apps::AppRepo;
 pub use deployments::DeploymentRepo;

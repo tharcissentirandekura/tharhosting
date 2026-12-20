@@ -2,7 +2,7 @@
  * Every SQL statement that reads or writes the `apps` table.
  */
 
-use std::collections::{BTreeMap, HashSet};
+use std::collections::HashSet;
 
 use chrono::Utc;
 use sqlx::SqlitePool;
@@ -10,20 +10,8 @@ use sqlx::types::Json;
 use uuid::Uuid;
 
 use crate::db::errors::DbError;
-use crate::db::model::{App, AppStatus};
-
-/**
- * Fields of an app that may be changed after creation. `None` keeps the
- * current value.
- */
-#[derive(Debug, Default)]
-pub struct AppPatch {
-    pub repo_url: Option<String>,
-    pub branch: Option<String>,
-    pub dockerfile: Option<String>,
-    pub container_port: Option<u16>,
-    pub env: Option<BTreeMap<String, String>>,
-}
+use crate::db::model::{AppRow, DbAppStatus};
+use crate::domain::app::{App, AppPatch, AppStatus};
 
 /** Repository for apps. Get one from [`Database::apps`](crate::db::database::Database::apps). */
 pub struct AppRepo<'a> {
@@ -39,16 +27,20 @@ impl<'a> AppRepo<'a> {
     /** All apps, oldest first. */
     pub async fn list(&self) -> Result<Vec<App>, DbError> {
         const SQL: &str = "SELECT * FROM apps ORDER BY created_at";
-        Ok(sqlx::query_as::<_, App>(SQL).fetch_all(self.pool).await?)
+        let rows = sqlx::query_as::<_, AppRow>(SQL)
+            .fetch_all(self.pool)
+            .await?;
+        Ok(rows.into_iter().map(Into::into).collect())
     }
 
     /** The app with this id, if any. */
     pub async fn get(&self, id: Uuid) -> Result<Option<App>, DbError> {
         const SQL: &str = "SELECT * FROM apps WHERE id = ?";
-        Ok(sqlx::query_as::<_, App>(SQL)
+        Ok(sqlx::query_as::<_, AppRow>(SQL)
             .bind(id)
             .fetch_optional(self.pool)
-            .await?)
+            .await?
+            .map(Into::into))
     }
 
     /** Looks an app up by UUID or, if `key` isn't a UUID, by name. */
@@ -56,20 +48,22 @@ impl<'a> AppRepo<'a> {
         const BY_NAME: &str = "SELECT * FROM apps WHERE name = ?";
         match Uuid::parse_str(key) {
             Ok(id) => self.get(id).await,
-            Err(_) => Ok(sqlx::query_as::<_, App>(BY_NAME)
+            Err(_) => Ok(sqlx::query_as::<_, AppRow>(BY_NAME)
                 .bind(key)
                 .fetch_optional(self.pool)
-                .await?),
+                .await?
+                .map(Into::into)),
         }
     }
 
     /** Apps that deploy from `branch`. The webhook filters by repo URL. */
     pub async fn on_branch(&self, branch: &str) -> Result<Vec<App>, DbError> {
         const SQL: &str = "SELECT * FROM apps WHERE branch = ?";
-        Ok(sqlx::query_as::<_, App>(SQL)
+        let rows = sqlx::query_as::<_, AppRow>(SQL)
             .bind(branch)
             .fetch_all(self.pool)
-            .await?)
+            .await?;
+        Ok(rows.into_iter().map(Into::into).collect())
     }
 
     /** Host ports already assigned to apps. */
@@ -101,7 +95,7 @@ impl<'a> AppRepo<'a> {
             .bind(app.container_port)
             .bind(app.host_port)
             .bind(Json(&app.env))
-            .bind(app.status)
+            .bind(DbAppStatus::from(app.status))
             .bind(app.current_deployment)
             .bind(app.created_at)
             .bind(app.updated_at)
@@ -121,7 +115,7 @@ impl<'a> AppRepo<'a> {
                 updated_at     = ?
             WHERE id = ?
             RETURNING *";
-        Ok(sqlx::query_as::<_, App>(SQL)
+        Ok(sqlx::query_as::<_, AppRow>(SQL)
             .bind(patch.repo_url)
             .bind(patch.branch)
             .bind(patch.dockerfile)
@@ -130,18 +124,20 @@ impl<'a> AppRepo<'a> {
             .bind(Utc::now())
             .bind(id)
             .fetch_optional(self.pool)
-            .await?)
+            .await?
+            .map(Into::into))
     }
 
     /** Sets the app's status and returns the updated app, or `None` if it's gone. */
     pub async fn set_status(&self, id: Uuid, status: AppStatus) -> Result<Option<App>, DbError> {
         const SQL: &str = "UPDATE apps SET status = ?, updated_at = ? WHERE id = ? RETURNING *";
-        Ok(sqlx::query_as::<_, App>(SQL)
-            .bind(status)
+        Ok(sqlx::query_as::<_, AppRow>(SQL)
+            .bind(DbAppStatus::from(status))
             .bind(Utc::now())
             .bind(id)
             .fetch_optional(self.pool)
-            .await?)
+            .await?
+            .map(Into::into))
     }
 
     /**

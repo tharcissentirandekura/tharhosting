@@ -9,7 +9,7 @@ use axum::response::Response;
 use subtle::ConstantTimeEq;
 
 use super::error::AppError;
-use crate::state::AppContext;
+use crate::context::AppContext;
 
 /**
  * Compares two byte slices in constant time, so that checking a token doesn't

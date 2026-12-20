@@ -14,7 +14,6 @@ pub mod auth;
 pub mod error;
 pub mod github;
 pub mod logging;
-pub mod payloads;
 pub mod requests;
 pub mod responses;
 pub mod routes;
