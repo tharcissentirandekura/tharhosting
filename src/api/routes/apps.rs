@@ -6,28 +6,22 @@ use axum::Json;
 use axum::extract::{Path, State};
 use axum::http::StatusCode;
 use axum::response::IntoResponse;
-use chrono::Utc;
 use serde_json::json;
-use std::collections::HashSet;
-use uuid::Uuid;
 
-use super::super::error::{ApiResult, AppError};
+use super::super::error::ApiResult;
 use super::super::requests::*;
 use super::super::responses::{AppView, app_view};
-use super::super::validation::*;
-use super::shared::{ensure_idle, find_app};
-use crate::db::errors::DbError;
-use crate::db::model::{App, AppStatus, Trigger};
+use crate::context::AppContext;
+use crate::db::model::Trigger;
 use crate::db::repo::AppPatch;
-use crate::state::AppContext;
-use crate::tools::docker;
+use crate::services::apps::NewApp;
 
 /**
  * `GET /api/apps`: lists all apps. Container state is left out (`None`) to
  * avoid running a docker command per app.
  */
 pub async fn list_apps(State(context): State<AppContext>) -> ApiResult<Json<Vec<AppView>>> {
-    let apps = context.db.apps().list().await?;
+    let apps = context.apps.list().await?;
     Ok(Json(
         apps.into_iter()
             .map(|a| app_view(&context, a, None))
@@ -42,8 +36,8 @@ pub async fn get_app(
     State(context): State<AppContext>,
     Path(key): Path<String>,
 ) -> ApiResult<Json<AppView>> {
-    let app = find_app(&context, &key).await?;
-    let container = docker::container_state(&context.config.docker_bin, &app).await;
+    let app = context.apps.get(&key).await?;
+    let container = context.apps.container_state(&app).await;
     Ok(Json(app_view(&context, app, container)))
 }
 
@@ -59,51 +53,28 @@ pub async fn create_app(
     State(context): State<AppContext>,
     Json(req): Json<CreateAppRequest>,
 ) -> ApiResult<impl IntoResponse> {
-    validate_name(&req.name)?;
-    validate_repo_url(&req.repo_url)?;
-    validate_branch(&req.branch)?;
-    validate_dockerfile(&req.dockerfile)?;
-    validate_port(req.container_port)?;
-    validate_env(&req.env)?;
-
-    let start_range = context.config.port_range_start;
-    let used = context.db.apps().used_host_ports().await?;
-    let host_port = next_free_port(&used, start_range)
-        .ok_or_else(|| AppError::Internal("no free host ports left".into()))?;
-
-    let now = Utc::now();
-    let app = App {
-        id: Uuid::new_v4(),
-        name: req.name,
-        repo_url: req.repo_url,
-        branch: req.branch,
-        dockerfile: req.dockerfile,
-        container_port: req.container_port,
-        host_port,
-        env: req.env,
-        status: AppStatus::Created,
-        current_deployment: None,
-        created_at: now,
-        updated_at: now,
-    };
-    // The UNIQUE constraints on `name` and `host_port` reject duplicates,
-    // including ones from a request that raced this one.
-    context.db.apps().insert(&app).await.map_err(|e| match e {
-        DbError::Conflict(column) if column == "apps.name" => {
-            AppError::Conflict(format!("app {:?} already exists", app.name))
-        }
-        other => other.into(),
-    })?;
+    let deploy = req.deploy;
+    let app = context
+        .apps
+        .create(NewApp {
+            name: req.name,
+            repo_url: req.repo_url,
+            branch: req.branch,
+            dockerfile: req.dockerfile,
+            container_port: req.container_port,
+            env: req.env,
+        })
+        .await?;
 
     log::info!("created app {} on host port {}", app.name, app.host_port);
 
-    let deployment = if req.deploy {
+    let deployment = if deploy {
         Some(context.deployment.start(app.id, Trigger::Manual).await?)
     } else {
         None
     };
 
-    let app = find_app(&context, &app.id.to_string()).await?;
+    let app = context.apps.get(&app.id.to_string()).await?;
 
     Ok((
         StatusCode::CREATED,
@@ -120,24 +91,6 @@ pub async fn update_app(
     Path(key): Path<String>,
     Json(req): Json<UpdateAppRequest>,
 ) -> ApiResult<Json<AppView>> {
-    if let Some(u) = &req.repo_url {
-        validate_repo_url(u)?;
-    }
-    if let Some(b) = &req.branch {
-        validate_branch(b)?;
-    }
-    if let Some(f) = &req.dockerfile {
-        validate_dockerfile(f)?;
-    }
-    if let Some(p) = req.container_port {
-        validate_port(p)?;
-    }
-    if let Some(e) = &req.env {
-        validate_env(e)?;
-    }
-
-    let id = find_app(&context, &key).await?.id;
-
     let patch = AppPatch {
         repo_url: req.repo_url,
         branch: req.branch,
@@ -145,12 +98,7 @@ pub async fn update_app(
         container_port: req.container_port,
         env: req.env,
     };
-    let app = context
-        .db
-        .apps()
-        .update(id, patch)
-        .await?
-        .ok_or(AppError::NotFound("app"))?;
+    let app = context.apps.update(&key, patch).await?;
 
     // Changes take effect on the next deploy.
     Ok(Json(app_view(&context, app, None)))
@@ -171,31 +119,6 @@ pub async fn delete_app(
     State(context): State<AppContext>,
     Path(key): Path<String>,
 ) -> ApiResult<StatusCode> {
-    let app = find_app(&context, &key).await?;
-    // Ensure no deploy is running.
-    ensure_idle(&context, &app)?;
-
-    let docker_bin = &context.config.docker_bin;
-    let _ = docker::remove_container(docker_bin, &app).await;
-    docker::remove_images(docker_bin, &app).await;
-    let _ = tokio::fs::remove_dir_all(context.config.builds_dir().join(app.id.to_string())).await;
-
-    let removed = context.db.apps().delete(app.id).await?;
-    // Remove the deployment logs.
-    for id in removed {
-        let _ = tokio::fs::remove_file(context.deployment.log_path(id)).await;
-    }
-
-    log::info!("deleted app {}", app.name);
-
+    context.apps.delete(&key).await?;
     Ok(StatusCode::NO_CONTENT)
-}
-
-/**
- * Returns the smallest port >= `start` that is not in `used` and can currently
- * be bound on this machine, or `None` if there is none.
- */
-fn next_free_port(used: &HashSet<u16>, start: u16) -> Option<u16> {
-    (start..=u16::MAX)
-        .find(|p| !used.contains(p) && std::net::TcpListener::bind(("0.0.0.0", *p)).is_ok())
 }

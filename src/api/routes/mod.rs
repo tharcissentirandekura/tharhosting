@@ -25,7 +25,7 @@ use self::lifecycle::{deploy_app, start_app, stop_app};
 use super::auth::require_token;
 use super::logging::log_requests;
 use super::webhook::github_webhook;
-use crate::state::AppContext;
+use crate::context::AppContext;
 
 /**
  * Builds the HTTP router.

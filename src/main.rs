@@ -7,8 +7,8 @@
  */
 
 use tharhosting::config::Config;
+use tharhosting::context::AppContext;
 use tharhosting::db::database::Database;
-use tharhosting::state::AppContext;
 use tharhosting::tools::github_app::GithubApp;
 
 /**
