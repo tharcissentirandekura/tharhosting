@@ -11,7 +11,8 @@ use sqlx::SqlitePool;
 use uuid::Uuid;
 
 use crate::db::errors::DbError;
-use crate::db::model::{AppStatus, Deployment, DeploymentStatus};
+use crate::db::model::{DbAppStatus, Deployment, DeploymentStatus};
+use crate::domain::app::AppStatus;
 
 /** Repository for deployments. Get one from [`Database::deployments`](crate::db::database::Database::deployments). */
 pub struct DeploymentRepo<'a> {
@@ -58,7 +59,7 @@ impl<'a> DeploymentRepo<'a> {
 
         let mut tx = self.pool.begin().await?;
         let marked = sqlx::query(MARK_APP)
-            .bind(AppStatus::Deploying)
+            .bind(DbAppStatus::from(AppStatus::Deploying))
             .bind(Utc::now())
             .bind(dep.app_id)
             .execute(&mut *tx)
@@ -117,7 +118,7 @@ impl<'a> DeploymentRepo<'a> {
             .execute(&mut *tx)
             .await?;
         sqlx::query(APP)
-            .bind(AppStatus::Running)
+            .bind(DbAppStatus::from(AppStatus::Running))
             .bind(id)
             .bind(now)
             .bind(app_id)
@@ -152,7 +153,7 @@ impl<'a> DeploymentRepo<'a> {
             .execute(&mut *tx)
             .await?;
         sqlx::query(APP)
-            .bind(app_status)
+            .bind(DbAppStatus::from(app_status))
             .bind(now)
             .bind(app_id)
             .execute(&mut *tx)

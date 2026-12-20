@@ -1,6 +1,6 @@
 /*!
- * The data model: apps and their deployments, as stored in the `apps` and
- * `deployments` tables and returned by the API.
+ * SQL row types and persisted deployment models for the `apps` and
+ * `deployments` tables.
  */
 
 use std::collections::BTreeMap;
@@ -9,15 +9,14 @@ use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
-pub use crate::domain::app::default_dockerfile;
+use crate::domain::app::{App, AppStatus};
 
 /**
- * Where an app is in its lifecycle.
+ * Database representation of an app lifecycle status.
  */
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, sqlx::Type)]
-#[serde(rename_all = "snake_case")]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, sqlx::Type)]
 #[sqlx(rename_all = "snake_case")]
-pub enum AppStatus {
+pub enum DbAppStatus {
     /** Registered, never deployed. */
     Created,
     Deploying,
@@ -52,39 +51,66 @@ pub enum Trigger {
     Webhook,
 }
 
+impl From<AppStatus> for DbAppStatus {
+    fn from(status: AppStatus) -> Self {
+        match status {
+            AppStatus::Created => Self::Created,
+            AppStatus::Deploying => Self::Deploying,
+            AppStatus::Running => Self::Running,
+            AppStatus::Stopped => Self::Stopped,
+            AppStatus::Failed => Self::Failed,
+        }
+    }
+}
+
+impl From<DbAppStatus> for AppStatus {
+    fn from(status: DbAppStatus) -> Self {
+        match status {
+            DbAppStatus::Created => Self::Created,
+            DbAppStatus::Deploying => Self::Deploying,
+            DbAppStatus::Running => Self::Running,
+            DbAppStatus::Stopped => Self::Stopped,
+            DbAppStatus::Failed => Self::Failed,
+        }
+    }
+}
+
 /**
- * An application tharhosting builds from a git repository and runs in a container.
+ * SQL row shape for an app. Domain types are kept free of SQLx derives.
  */
-#[derive(Debug, Clone, Serialize, Deserialize, sqlx::FromRow)]
-pub struct App {
+#[derive(Debug, sqlx::FromRow)]
+pub struct AppRow {
     pub id: Uuid,
-    /** DNS-ish slug, unique; used for the container and image names. */
     pub name: String,
     pub repo_url: String,
     pub branch: String,
-    /** Path of the Dockerfile inside the repo, relative to the repo root. */
     pub dockerfile: String,
-    /** Port the app listens on inside its container. */
     pub container_port: u16,
-    /** Port on the host that forwards to `container_port`. */
     pub host_port: u16,
     #[sqlx(json)]
     pub env: BTreeMap<String, String>,
-    pub status: AppStatus,
+    pub status: DbAppStatus,
     pub current_deployment: Option<Uuid>,
     pub created_at: DateTime<Utc>,
     pub updated_at: DateTime<Utc>,
 }
 
-impl App {
-    /** Name of the app's docker container: `th-<name>`. */
-    pub fn container_name(&self) -> String {
-        format!("th-{}", self.name)
-    }
-
-    /** Docker image repository for the app: `tharhosting/<name>`. */
-    pub fn image_repo(&self) -> String {
-        format!("tharhosting/{}", self.name)
+impl From<AppRow> for App {
+    fn from(row: AppRow) -> Self {
+        Self {
+            id: row.id,
+            name: row.name,
+            repo_url: row.repo_url,
+            branch: row.branch,
+            dockerfile: row.dockerfile,
+            container_port: row.container_port,
+            host_port: row.host_port,
+            env: row.env,
+            status: row.status.into(),
+            current_deployment: row.current_deployment,
+            created_at: row.created_at,
+            updated_at: row.updated_at,
+        }
     }
 }
 

@@ -14,7 +14,8 @@ use sha2::Sha256;
 use super::error::{ApiResult, AppError};
 use super::requests::GithubPush;
 use crate::context::AppContext;
-use crate::db::model::{App, Trigger};
+use crate::db::model::Trigger;
+use crate::domain::app::App;
 use crate::domain::repository::normalize_repo_url;
 
 /**

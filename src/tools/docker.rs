@@ -4,7 +4,7 @@
  */
 
 use super::process::{run_capture, run_logged};
-use crate::db::model::App;
+use crate::domain::app::App;
 use std::path::Path;
 use tokio::process::Command;
 

@@ -5,7 +5,7 @@
 use serde::Serialize;
 
 use crate::context::AppContext;
-use crate::db::model::App;
+use crate::domain::app::App;
 
 /**
  * What the API returns for an app: the stored fields plus its public URL and

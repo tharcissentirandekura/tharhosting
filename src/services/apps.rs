@@ -13,8 +13,7 @@ use crate::api::error::{ApiResult, AppError};
 use crate::config::Config;
 use crate::db::database::Database;
 use crate::db::errors::DbError;
-use crate::db::model::{App, AppStatus};
-use crate::db::repo::AppPatch;
+use crate::domain::app::{App, AppPatch, AppStatus};
 use crate::domain::validation::*;
 use crate::services::coordinator::{AppOperationCoordinator, OperationPermit};
 use crate::tools::docker;
@@ -31,6 +30,13 @@ pub struct NewApp {
     pub container_port: u16,
     pub env: BTreeMap<String, String>,
 }
+
+#[derive(Clone, Copy)]
+enum RuntimeAction {
+    Start,
+    Stop,
+}
+
 /**
  * Manages applications and their runtime lifecycle.
  */
@@ -75,42 +81,36 @@ impl AppService {
      * Starts the application's existing container.
      */
     pub async fn start(&self, key: &str) -> ApiResult<App> {
-        self.set_running(key, true).await
+        self.set_running(key, RuntimeAction::Start).await
     }
 
     /**
      * Stops the application's existing container.
      */
     pub async fn stop(&self, key: &str) -> ApiResult<App> {
-        self.set_running(key, false).await
+        self.set_running(key, RuntimeAction::Stop).await
     }
     /**
      * Changes the runtime state of an application.
      */
-    async fn set_running(&self, key: &str, running: bool) -> ApiResult<App> {
-        let (app, _permit) = self.acquire_app(key).await?;
-
-        if app.current_deployment.is_none() {
-            return Err(AppError::Conflict("app has never been deployed".into()));
+    async fn set_running(&self, key: &str, action: RuntimeAction) -> ApiResult<App> {
+        let (mut app, _permit) = self.acquire_app(key).await?;
+        match action {
+            RuntimeAction::Start => app.start()?,
+            RuntimeAction::Stop => app.stop()?,
         }
         let docker_bin = &self.config.docker_bin;
 
-        let result = if running {
-            docker::start(docker_bin, &app).await
-        } else {
-            docker::stop(docker_bin, &app).await
+        let result = match action {
+            RuntimeAction::Start => docker::start(docker_bin, &app).await,
+            RuntimeAction::Stop => docker::stop(docker_bin, &app).await,
         };
 
         result.map_err(|e| AppError::Internal(format!("docker: {e}")))?;
 
-        let status = if running {
-            AppStatus::Running
-        } else {
-            AppStatus::Stopped
-        };
         self.db
             .apps()
-            .set_status(app.id, status)
+            .set_status(app.id, app.status)
             .await?
             .ok_or(AppError::NotFound("app"))
     }

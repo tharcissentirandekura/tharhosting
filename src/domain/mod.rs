@@ -1,5 +1,5 @@
 /*!
- * Pure domain rules and normalization shared by the API and infrastructure.
+ * Hosting domain entities, rules, and repository normalization.
  */
 
 pub mod app;

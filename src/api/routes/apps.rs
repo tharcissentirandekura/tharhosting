@@ -13,7 +13,7 @@ use super::super::requests::*;
 use super::super::responses::{AppView, app_view};
 use crate::context::AppContext;
 use crate::db::model::Trigger;
-use crate::db::repo::AppPatch;
+use crate::domain::app::AppPatch;
 use crate::services::apps::NewApp;
 
 /**

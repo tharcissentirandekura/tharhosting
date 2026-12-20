@@ -7,9 +7,8 @@
 mod github;
 
 pub use github::{GithubPush, GithubRepo};
-use std::collections::BTreeMap;
-
 use serde::Deserialize;
+use std::collections::BTreeMap;
 
 /**
  * Request body for creating a new application.
@@ -26,7 +25,7 @@ pub struct CreateAppRequest {
     #[serde(default = "default_branch")]
     pub branch: String,
     /** Dockerfile path inside the repo, relative to its root. */
-    #[serde(default = "crate::domain::app::default_dockerfile")]
+    #[serde(default = "default_dockerfile")]
     pub dockerfile: String,
     #[serde(default = "default_container_port")]
     pub container_port: u16,
@@ -42,6 +41,9 @@ pub struct CreateAppRequest {
  */
 fn default_branch() -> String {
     "main".into()
+}
+pub fn default_dockerfile() -> String {
+    "Dockerfile".into()
 }
 
 /**
