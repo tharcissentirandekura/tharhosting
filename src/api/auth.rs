@@ -9,7 +9,7 @@ use axum::response::Response;
 use subtle::ConstantTimeEq;
 
 use super::error::AppError;
-use crate::state::AppState;
+use crate::state::AppContext;
 
 /**
  * Compares two byte slices in constant time, so that checking a token doesn't
@@ -32,11 +32,11 @@ pub fn ct_eq(a: &[u8], b: &[u8]) -> bool {
  * bearer token is missing or wrong.
  */
 pub async fn require_token(
-    State(state): State<AppState>,
+    State(context): State<AppContext>,
     req: Request,
     next: Next,
 ) -> Result<Response, AppError> {
-    if let Some(expected) = &state.config.api_token {
+    if let Some(expected) = &context.config.api_token {
         let given = req
             .headers()
             .get(header::AUTHORIZATION)

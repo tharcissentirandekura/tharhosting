@@ -5,7 +5,7 @@
 use serde::Serialize;
 
 use crate::db::model::App;
-use crate::state::AppState;
+use crate::state::AppContext;
 
 /**
  * What the API returns for an app: the stored fields plus its public URL and
@@ -24,9 +24,9 @@ pub struct AppView {
 /**
  * Wraps `app` into an [`AppView`], adding its public URL.
  */
-pub fn app_view(state: &AppState, app: App, container: Option<String>) -> AppView {
+pub fn app_view(context: &AppContext, app: App, container: Option<String>) -> AppView {
     AppView {
-        url: format!("http://{}:{}", state.config.public_host, app.host_port),
+        url: format!("http://{}:{}", context.config.public_host, app.host_port),
         app,
         container,
     }

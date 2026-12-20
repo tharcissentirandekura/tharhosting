@@ -1,51 +1,54 @@
 /*!
- * The shared application state passed to request handlers and deploy tasks.
+ * Shared application state used by HTTP request handlers.
  */
 
-use std::collections::HashSet;
-use std::sync::{Arc, Mutex};
+use std::sync::Arc;
 
 use uuid::Uuid;
 
 use crate::config::Config;
 use crate::db::database::Database;
+use crate::deploy::DeploymentService;
 use crate::tools::github_app::GithubApp;
 
 /**
- * Shared state handed to every request handler and deploy task.
- *
- * Cloning is cheap: `db` wraps a reference-counted pool, and the other fields
- * are behind an `Arc`.
+ * Contains shared infrastructure and application services.
  */
 #[derive(Clone)]
-pub struct AppState {
+pub struct AppContext {
     pub db: Database,
     pub config: Arc<Config>,
-    /** Apps that currently have a deploy running (one at a time per app). */
-    pub inflight: Arc<Mutex<HashSet<Uuid>>>,
-    /** The GitHub App used to clone private repos, when one is configured. */
-    pub github: Option<Arc<GithubApp>>,
+    pub deployment: DeploymentService,
 }
 
-impl AppState {
-    /** Creates the state with no deploys in flight. */
+impl AppContext {
+    /**
+     * Initializes shared application dependencies.
+     */
     pub fn new(config: Config, db: Database) -> Self {
-        AppState {
+        let config = Arc::new(config);
+
+        let deployment = DeploymentService::new(db.clone(), Arc::clone(&config));
+
+        Self {
             db,
-            config: Arc::new(config),
-            inflight: Arc::new(Mutex::new(HashSet::new())),
-            github: None,
+            config,
+            deployment,
         }
     }
 
-    /** Attaches a configured GitHub App. */
+    /**
+     * Configures GitHub App authentication.
+     */
     pub fn with_github(mut self, github: Option<GithubApp>) -> Self {
-        self.github = github.map(Arc::new);
+        self.deployment = self.deployment.with_github(github);
         self
     }
 
-    /** Returns whether `app_id` currently has a deploy running. */
+    /**
+     * Returns whether an application is being deployed.
+     */
     pub fn is_deploying(&self, app_id: Uuid) -> bool {
-        self.inflight.lock().unwrap().contains(&app_id)
+        self.deployment.is_deploying(app_id)
     }
 }
