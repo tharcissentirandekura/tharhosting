@@ -14,8 +14,8 @@ use crate::db::database::Database;
 use crate::db::model::{Deployment, DeploymentStatus, Trigger};
 use crate::domain::app::AppStatus;
 use crate::domain::repository::normalize_repo_url;
-use crate::logging::{DeployLogStore, DeployLogging};
 use crate::services::coordinator::AppOperationCoordinator;
+use crate::storage::{DeployCheckoutStore, DeployLogStore, DeployLogging, resolve_inside};
 use crate::tools::github_app::GithubApp;
 use crate::tools::{docker, git};
 
@@ -29,6 +29,8 @@ pub struct DeploymentService {
     operations: AppOperationCoordinator,
     /** Where each deployment's log file is written and read. */
     logs: DeployLogStore,
+    /** Where each app's repository is checked out to be built. */
+    checkouts: DeployCheckoutStore,
     /** Optional GitHub App authentication client. */
     github: Option<Arc<GithubApp>>,
 }
@@ -88,12 +90,14 @@ impl DeploymentService {
         config: Arc<Config>,
         operations: AppOperationCoordinator,
         logs: DeployLogStore,
+        checkouts: DeployCheckoutStore,
     ) -> Self {
         Self {
             db,
             config,
             operations,
             logs,
+            checkouts,
             github: None,
         }
     }
@@ -295,17 +299,7 @@ impl DeploymentService {
             Utc::now().to_rfc3339()
         ));
 
-        let checkout_dir = config.builds_dir().join(app.id.to_string());
-
-        if checkout_dir.exists() {
-            tokio::fs::remove_dir_all(&checkout_dir)
-                .await
-                .map_err(|e| format!("cannot clear build dir: {e}"))?;
-        }
-
-        tokio::fs::create_dir_all(config.builds_dir())
-            .await
-            .map_err(|e| format!("cannot create build dir: {e}"))?;
+        let checkout_dir = self.checkouts.prepare(app.id).await?;
 
         let token = match &self.github {
             Some(github) => github.token_for_repo(&app.repo_url).await?,
@@ -339,17 +333,9 @@ impl DeploymentService {
             log.write_line(&format!("==> commit {commit}"));
         }
 
-        // Ensure the Dockerfile resolves inside the checkout.
-        let dockerfile = checkout_dir.join(&app.dockerfile);
-
-        let dockerfile_in_checkout = match (dockerfile.canonicalize(), checkout_dir.canonicalize())
-        {
-            (Ok(file), Ok(root)) => file.is_file() && file.starts_with(root),
-
-            _ => false,
-        };
-
-        if !dockerfile_in_checkout {
+        // The Dockerfile must be a real file inside the checkout, not a path
+        // or symlink pointing elsewhere on the host.
+        if resolve_inside(&checkout_dir, &app.dockerfile).is_none() {
             return Err(format!("no {} in the repository", app.dockerfile).into());
         }
 

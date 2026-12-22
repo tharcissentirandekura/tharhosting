@@ -14,8 +14,9 @@ pub struct Config {
     pub host: String,
     pub port: u16,
     /**
-     * Where the database, build checkouts and deploy logs live. Defaults to `data/`
-     * in the directory the server is started from.
+     * Where the database, source checkouts and deploy logs live. Defaults to
+     * `data/` in the directory the server is started from. The layout inside
+     * it is decided by [`DataDir`](crate::storage::DataDir).
      */
     pub data_dir: PathBuf,
     /** First host port handed out to apps. */
@@ -91,15 +92,5 @@ impl Config {
                 .map(|p| std::fs::read_to_string(&p).map_err(|e| format!("cannot read {p}: {e}")))
                 .transpose()?,
         })
-    }
-
-    /** Path of the SQLite database file. */
-    pub fn database_path(&self) -> PathBuf {
-        self.data_dir.join("tharhosting.db")
-    }
-
-    /** Directory holding the git checkouts that get built. */
-    pub fn builds_dir(&self) -> PathBuf {
-        self.data_dir.join("builds")
     }
 }

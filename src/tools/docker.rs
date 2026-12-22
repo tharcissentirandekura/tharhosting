@@ -5,7 +5,7 @@
 
 use super::process::{capture_stdout, stream_to_log};
 use crate::domain::app::App;
-use crate::logging::DeployLogging;
+use crate::storage::DeployLogging;
 use std::path::Path;
 use tokio::process::Command;
 
