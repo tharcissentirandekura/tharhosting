@@ -3,8 +3,9 @@
  * per-app container, and query its state.
  */
 
-use super::process::{run_capture, run_logged};
+use super::process::{capture_stdout, stream_to_log};
 use crate::domain::app::App;
+use crate::logging::DeployLogging;
 use std::path::Path;
 use tokio::process::Command;
 
@@ -26,8 +27,6 @@ fn app_label(app: &App) -> String {
  * -f <context>/<dockerfile> --label <label> <context>`. Without `-f`, docker
  * only looks for a file named exactly `Dockerfile`.
  *
- * The build output is streamed to the `log` file.
- *
  * # Errors
  *
  * Returns the failure message if `docker build` exits unsuccessfully.
@@ -37,7 +36,7 @@ pub async fn build(
     app: &App,
     image: &str,
     context: &Path,
-    log: &Path,
+    log: &DeployLogging,
 ) -> Result<(), String> {
     let mut cmd = Command::new(docker);
     cmd.args(["build", "-t", image, "-f"])
@@ -46,7 +45,7 @@ pub async fn build(
         .arg(app_label(app))
         .arg(context);
     let shown = format!("docker build -t {image} -f {} .", app.dockerfile);
-    run_logged(cmd, &shown, log).await
+    stream_to_log(cmd, &shown, log).await
 }
 
 /**
@@ -65,7 +64,7 @@ pub async fn replace_container(
     app: &App,
     image: &str,
     bind: &str,
-    log: &Path,
+    log: &DeployLogging,
 ) -> Result<(), String> {
     let name = app.container_name();
     // Ignore failure: there may be no previous container.
@@ -101,7 +100,7 @@ pub async fn replace_container(
 
     let mut cmd = Command::new(docker);
     cmd.args(&args);
-    run_logged(cmd, &shown, log).await
+    stream_to_log(cmd, &shown, log).await
 }
 
 /**
@@ -114,7 +113,7 @@ pub async fn replace_container(
 pub async fn remove_container(docker: &str, app: &App) -> Result<String, String> {
     let mut cmd = Command::new(docker);
     cmd.args(["rm", "-f", &app.container_name()]);
-    run_capture(cmd).await
+    capture_stdout(cmd).await
 }
 
 /**
@@ -127,7 +126,7 @@ pub async fn remove_container(docker: &str, app: &App) -> Result<String, String>
 pub async fn stop(docker: &str, app: &App) -> Result<String, String> {
     let mut cmd = Command::new(docker);
     cmd.args(["stop", &app.container_name()]);
-    run_capture(cmd).await
+    capture_stdout(cmd).await
 }
 
 /**
@@ -140,7 +139,7 @@ pub async fn stop(docker: &str, app: &App) -> Result<String, String> {
 pub async fn start(docker: &str, app: &App) -> Result<String, String> {
     let mut cmd = Command::new(docker);
     cmd.args(["start", &app.container_name()]);
-    run_capture(cmd).await
+    capture_stdout(cmd).await
 }
 
 /**
@@ -150,7 +149,7 @@ pub async fn start(docker: &str, app: &App) -> Result<String, String> {
 pub async fn container_state(docker: &str, app: &App) -> Option<String> {
     let mut cmd = Command::new(docker);
     cmd.args(["inspect", "-f", "{{.State.Status}}", &app.container_name()]);
-    run_capture(cmd).await.ok()
+    capture_stdout(cmd).await.ok()
 }
 
 /**
@@ -162,7 +161,7 @@ pub async fn remove_images(docker: &str, app: &App) {
     let mut list = Command::new(docker);
     list.args(["images", "-q", "--filter"])
         .arg(format!("label={}", app_label(app)));
-    let Ok(output) = run_capture(list).await else {
+    let Ok(output) = capture_stdout(list).await else {
         return;
     };
 
@@ -174,5 +173,5 @@ pub async fn remove_images(docker: &str, app: &App) {
 
     let mut remove = Command::new(docker);
     remove.args(["rmi", "-f"]).args(&ids);
-    let _ = run_capture(remove).await;
+    let _ = capture_stdout(remove).await;
 }

@@ -20,8 +20,8 @@ pub async fn deploy_app(
     Path(key): Path<String>,
 ) -> ApiResult<(StatusCode, Json<Deployment>)> {
     let app = context.apps.get(&key).await?;
-    let dep = context.deployment.start(app.id, Trigger::Manual).await?;
-    Ok((StatusCode::ACCEPTED, Json(dep)))
+    let deployment = context.deployments.deploy(app.id, Trigger::Manual).await?;
+    Ok((StatusCode::ACCEPTED, Json(deployment)))
 }
 
 async fn set_running(context: &AppContext, key: &str, run: bool) -> ApiResult<Json<AppView>> {

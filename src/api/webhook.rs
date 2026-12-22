@@ -98,7 +98,7 @@ pub async fn github_webhook(
     let mut skipped = Vec::new();
 
     for app in targets {
-        match context.deployment.start(app.id, Trigger::Webhook).await {
+        match context.deployments.deploy(app.id, Trigger::Webhook).await {
             Ok(dep) => deployed.push(json!({ "app": app.name, "deployment": dep.id })),
             Err(AppError::Conflict(m)) => skipped.push(json!({ "app": app.name, "reason": m })),
             Err(e) => return Err(e),

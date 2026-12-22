@@ -2,8 +2,9 @@
  * Every SQL statement that reads or writes the `deployments` table, including
  * the steps that update the owning app alongside it.
  *
- * Methods are named after deploy events (`begin`, `succeed`, `fail`) rather
- * than after SQL, and keep both rows consistent inside one transaction.
+ * Methods are named in deploy terms rather than after SQL: `begin` records a
+ * new deployment, and `mark_<status>` moves it to that [`DeploymentStatus`].
+ * Each keeps the deployment and app rows consistent inside one transaction.
  */
 
 use chrono::Utc;
@@ -95,7 +96,7 @@ impl<'a> DeploymentRepo<'a> {
     }
 
     /** Records success and makes this the app's running deployment. */
-    pub async fn succeed(
+    pub async fn mark_succeeded(
         &self,
         id: Uuid,
         app_id: Uuid,
@@ -132,7 +133,7 @@ impl<'a> DeploymentRepo<'a> {
      * Records failure. `app_status` is decided by the deploy code (the
      * previous version may still be serving); this only stores it.
      */
-    pub async fn fail(
+    pub async fn mark_failed(
         &self,
         id: Uuid,
         app_id: Uuid,

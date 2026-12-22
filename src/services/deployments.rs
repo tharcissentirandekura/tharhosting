@@ -3,7 +3,6 @@
  * and replaces running containers.
  */
 
-use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use chrono::Utc;
@@ -15,9 +14,9 @@ use crate::db::database::Database;
 use crate::db::model::{Deployment, DeploymentStatus, Trigger};
 use crate::domain::app::AppStatus;
 use crate::domain::repository::normalize_repo_url;
+use crate::logging::{DeployLogStore, DeployLogging};
 use crate::services::coordinator::AppOperationCoordinator;
 use crate::tools::github_app::GithubApp;
-use crate::tools::process::log_line;
 use crate::tools::{docker, git};
 
 /**
@@ -28,25 +27,40 @@ pub struct DeploymentService {
     db: Database,
     config: Arc<Config>,
     operations: AppOperationCoordinator,
+    /** Where each deployment's log file is written and read. */
+    logs: DeployLogStore,
     /** Optional GitHub App authentication client. */
     github: Option<Arc<GithubApp>>,
 }
 
 /**
- * Represents a deployment failure and whether the previous
- * container was affected.
+ * What a successful deployment produced.
  */
-struct Failure {
-    msg: String,
-
-    /** Whether the previous container replacement was attempted. */
-    replaced: bool,
+struct Release {
+    /** The deployed commit SHA, if it could be read from the checkout. */
+    commit: Option<String>,
+    /** The image tag now running, e.g. `th-myapp:0123456789ab`. */
+    image: String,
 }
 
 /**
- * A chunk of deployment output and the offset to use for the next read.
+ * Why a deployment failed, and whether the previous container was affected.
  */
-pub struct DeploymentLogs {
+struct DeployFailure {
+    message: String,
+
+    /**
+     * Whether replacing the previous container was attempted. If not, the
+     * previous version is still serving and the app keeps its old status.
+     */
+    container_replaced: bool,
+}
+
+/**
+ * A chunk of a deployment's log, the offset to use for the next read, and
+ * whether the deployment has finished (so no more output will come).
+ */
+pub struct DeploymentLogChunk {
     pub bytes: Vec<u8>,
     pub next_offset: u64,
     pub done: bool,
@@ -56,11 +70,11 @@ pub struct DeploymentLogs {
  * Converts errors occurring before container replacement
  * into deployment failures.
  */
-impl From<String> for Failure {
-    fn from(msg: String) -> Self {
+impl From<String> for DeployFailure {
+    fn from(message: String) -> Self {
         Self {
-            msg,
-            replaced: false,
+            message,
+            container_replaced: false,
         }
     }
 }
@@ -69,11 +83,17 @@ impl DeploymentService {
     /**
      * Creates a deployment service with no active deployments.
      */
-    pub fn new(db: Database, config: Arc<Config>, operations: AppOperationCoordinator) -> Self {
+    pub fn new(
+        db: Database,
+        config: Arc<Config>,
+        operations: AppOperationCoordinator,
+        logs: DeployLogStore,
+    ) -> Self {
         Self {
             db,
             config,
             operations,
+            logs,
             github: None,
         }
     }
@@ -87,49 +107,34 @@ impl DeploymentService {
     }
 
     /**
-     * Returns whether an application currently has a deployment
-     * in progress.
-     */
-    pub fn is_deploying(&self, app_id: Uuid) -> bool {
-        self.is_busy(app_id)
-    }
-
-    /**
-     * Checks whether a mutating operation is active on an application.
-     */
-    pub fn is_busy(&self, app_id: Uuid) -> bool {
-        self.operations.is_busy(app_id)
-    }
-
-    /**
-     * Records a deployment and executes it in the background.
+     * Records a deployment and runs it in the background.
      *
      * The application is marked as deploying immediately.
-     * Only one deployment per application is allowed at a time.
+     * Only one operation per application is allowed at a time.
      *
      * # Errors
      *
      * Returns an error if the application does not exist,
-     * a deployment is already running, or persistence fails.
+     * another operation is in progress, or persistence fails.
      */
-    pub async fn start(&self, app_id: Uuid, trigger: Trigger) -> Result<Deployment, AppError> {
+    pub async fn deploy(&self, app_id: Uuid, trigger: Trigger) -> Result<Deployment, AppError> {
         let permit = self
             .operations
             .try_acquire(app_id)
             .ok_or_else(|| AppError::Conflict("another operation is in progress".into()))?;
 
-        let dep = Deployment::new(app_id, trigger);
-        let prev = self.record_start(&dep).await?;
+        let deployment = Deployment::new(app_id, trigger);
+        let previous_status = self.record_begin(&deployment).await?;
 
         let service = self.clone();
-        let dep_id = dep.id;
+        let deployment_id = deployment.id;
 
         tokio::spawn(async move {
             let _permit = permit;
-            service.run(app_id, dep_id, prev).await;
+            service.run(app_id, deployment_id, previous_status).await;
         });
 
-        Ok(dep)
+        Ok(deployment)
     }
 
     /**
@@ -151,48 +156,42 @@ impl DeploymentService {
     }
 
     /**
-     * Reads deployment output from the requested byte offset.
+     * Reads a deployment's log from the requested byte offset.
      */
-    pub async fn read_logs(&self, id: Uuid, offset: u64) -> ApiResult<DeploymentLogs> {
+    pub async fn read_log(&self, id: Uuid, offset: u64) -> ApiResult<DeploymentLogChunk> {
         let deployment = self.get(id).await?;
-        let bytes = match tokio::fs::read(self.log_path(id)).await {
-            Ok(bytes) => bytes,
-            Err(e) if e.kind() == std::io::ErrorKind::NotFound => Vec::new(),
-            Err(e) => return Err(e.into()),
-        };
-
-        let next_offset = bytes.len() as u64;
-        let start = offset.min(next_offset) as usize;
+        let chunk = self.logs.read_from(id, offset).await?;
         let done = matches!(
             deployment.status,
             DeploymentStatus::Succeeded | DeploymentStatus::Failed
         );
 
-        Ok(DeploymentLogs {
-            bytes: bytes[start..].to_vec(),
-            next_offset,
+        Ok(DeploymentLogChunk {
+            bytes: chunk.bytes,
+            next_offset: chunk.next_offset,
             done,
         })
     }
 
     /**
      * Persists a queued deployment, marks its application as
-     * deploying, and returns the previous application status.
+     * deploying, and returns the application's status from before,
+     * so it can be restored if the deployment fails harmlessly.
      *
      * # Errors
      *
      * Returns an error if the application does not exist
      * or the database operation fails.
      */
-    async fn record_start(&self, dep: &Deployment) -> Result<AppStatus, AppError> {
+    async fn record_begin(&self, deployment: &Deployment) -> Result<AppStatus, AppError> {
         let app = self
             .db
             .apps()
-            .get(dep.app_id)
+            .get(deployment.app_id)
             .await?
             .ok_or(AppError::NotFound("app"))?;
 
-        if !self.db.deployments().begin(dep).await? {
+        if !self.db.deployments().begin(deployment).await? {
             return Err(AppError::NotFound("app"));
         }
 
@@ -200,84 +199,83 @@ impl DeploymentService {
     }
 
     /**
-     * Returns the filesystem path of a deployment's log file.
-     */
-    pub fn log_path(&self, dep_id: Uuid) -> PathBuf {
-        self.config.logs_dir().join(format!("{dep_id}.log"))
-    }
-
-    /**
-     * Executes a deployment pipeline and persists its outcome.
+     * Runs a deployment to completion and persists its outcome.
      *
      * On success, the deployment is marked as succeeded.
      * On failure, the previous application status is restored
      * when the running container has not been replaced.
+     *
+     * If the deploy log can't be opened, the deployment fails before any step
+     * runs: a deploy whose output nobody can read is impossible to debug.
      */
-    async fn run(&self, app_id: Uuid, dep_id: Uuid, prev: AppStatus) {
-        let log = self.log_path(dep_id);
+    async fn run(&self, app_id: Uuid, deployment_id: Uuid, previous_status: AppStatus) {
+        let result = match self.logs.open(deployment_id) {
+            Ok(log) => {
+                let result = self.run_steps(app_id, deployment_id, &log).await;
+                match &result {
+                    Ok(_) => log.write_line("==> deploy succeeded"),
+                    Err(failure) => {
+                        log.write_line(&format!("==> deploy failed: {}", failure.message))
+                    }
+                }
+                result
+            }
+            Err(e) => Err(format!("cannot open deploy log: {e}").into()),
+        };
 
-        let _ = std::fs::create_dir_all(self.config.logs_dir());
-
-        let result = self.pipeline(app_id, dep_id, &log).await;
-
-        let saved = match result {
-            Ok((commit, image)) => {
-                log_line(&log, "==> deploy succeeded");
-                log::info!("deployment {dep_id} succeeded");
+        let persisted = match result {
+            Ok(release) => {
+                log::info!("deployment {deployment_id} succeeded");
 
                 self.db
                     .deployments()
-                    .succeed(dep_id, app_id, commit, image)
+                    .mark_succeeded(deployment_id, app_id, release.commit, release.image)
                     .await
             }
 
-            Err(f) => {
-                log_line(&log, &format!("==> deploy failed: {}", f.msg));
+            Err(failure) => {
+                log::warn!("deployment {deployment_id} failed: {}", failure.message);
 
-                log::warn!("deployment {dep_id} failed: {}", f.msg);
-
-                let app_status = match (f.replaced, prev) {
-                    (false, AppStatus::Running | AppStatus::Stopped) => prev,
+                let app_status = match (failure.container_replaced, previous_status) {
+                    (false, AppStatus::Running | AppStatus::Stopped) => previous_status,
 
                     _ => AppStatus::Failed,
                 };
 
                 self.db
                     .deployments()
-                    .fail(dep_id, app_id, &f.msg, app_status)
+                    .mark_failed(deployment_id, app_id, &failure.message, app_status)
                     .await
             }
         };
 
-        if let Err(e) = saved {
-            log::error!("could not persist result of deployment {dep_id}: {e}");
+        if let Err(e) = persisted {
+            log::error!("could not persist result of deployment {deployment_id}: {e}");
         }
     }
 
     /**
-     * Executes the deployment pipeline.
+     * Runs the steps of a deployment.
      *
      * Clones the repository, validates the Dockerfile,
      * builds the image, and replaces the running container.
      *
-     * Returns the commit SHA and image tag on success.
-     *
      * # Errors
      *
      * Returns a deployment failure describing the first
-     * unsuccessful pipeline step.
+     * unsuccessful step.
      */
-    async fn pipeline(
+    async fn run_steps(
         &self,
         app_id: Uuid,
-        dep_id: Uuid,
-        log: &Path,
-    ) -> Result<(Option<String>, String), Failure> {
-        let configuration = &self.config;
+        deployment_id: Uuid,
+        log: &DeployLogging,
+    ) -> Result<Release, DeployFailure> {
+        let config = &self.config;
 
         self.db
             .deployments()
-            .mark_building(dep_id)
+            .mark_building(deployment_id)
             .await
             .map_err(|e| e.to_string())?;
 
@@ -289,38 +287,35 @@ impl DeploymentService {
             .map_err(|e| e.to_string())?
             .ok_or_else(|| "app was deleted".to_string())?;
 
-        log_line(
-            log,
-            &format!(
-                "==> deploying {} from {} ({}) at {}",
-                app.name,
-                app.repo_url,
-                app.branch,
-                Utc::now().to_rfc3339()
-            ),
-        );
+        log.write_line(&format!(
+            "==> deploying {} from {} ({}) at {}",
+            app.name,
+            app.repo_url,
+            app.branch,
+            Utc::now().to_rfc3339()
+        ));
 
-        let src = configuration.builds_dir().join(app.id.to_string());
+        let checkout_dir = config.builds_dir().join(app.id.to_string());
 
-        if src.exists() {
-            tokio::fs::remove_dir_all(&src)
+        if checkout_dir.exists() {
+            tokio::fs::remove_dir_all(&checkout_dir)
                 .await
                 .map_err(|e| format!("cannot clear build dir: {e}"))?;
         }
 
-        tokio::fs::create_dir_all(configuration.builds_dir())
+        tokio::fs::create_dir_all(config.builds_dir())
             .await
             .map_err(|e| format!("cannot create build dir: {e}"))?;
 
         let token = match &self.github {
-            Some(gh) => gh.token_for_repo(&app.repo_url).await?,
+            Some(github) => github.token_for_repo(&app.repo_url).await?,
             None => None,
         };
 
         // Authentication requires an HTTPS repository URL.
-        let url = match &token {
+        let clone_url = match &token {
             Some(_) => {
-                log_line(log, "==> authenticating as the GitHub App");
+                log.write_line("==> authenticating as the GitHub App");
 
                 format!("https://{}.git", normalize_repo_url(&app.repo_url))
             }
@@ -329,62 +324,54 @@ impl DeploymentService {
         };
 
         git::clone(
-            &configuration.git_bin,
-            &url,
+            &config.git_bin,
+            &clone_url,
             &app.branch,
-            &src,
+            &checkout_dir,
             log,
             token.as_deref(),
         )
         .await?;
 
-        let commit = git::head_commit(&configuration.git_bin, &src).await.ok();
+        let commit = git::head_commit(&config.git_bin, &checkout_dir).await.ok();
 
-        if let Some(c) = &commit {
-            log_line(log, &format!("==> commit {c}"));
+        if let Some(commit) = &commit {
+            log.write_line(&format!("==> commit {commit}"));
         }
 
         // Ensure the Dockerfile resolves inside the checkout.
-        let dockerfile = src.join(&app.dockerfile);
+        let dockerfile = checkout_dir.join(&app.dockerfile);
 
-        let inside_repo = match (dockerfile.canonicalize(), src.canonicalize()) {
+        let dockerfile_in_checkout = match (dockerfile.canonicalize(), checkout_dir.canonicalize())
+        {
             (Ok(file), Ok(root)) => file.is_file() && file.starts_with(root),
 
             _ => false,
         };
 
-        if !inside_repo {
+        if !dockerfile_in_checkout {
             return Err(format!("no {} in the repository", app.dockerfile).into());
         }
 
-        let tag = &dep_id.simple().to_string()[..12];
+        let tag = &deployment_id.simple().to_string()[..12];
         let image = format!("{}:{tag}", app.image_repo());
 
-        docker::build(&configuration.docker_bin, &app, &image, &src, log).await?;
+        docker::build(&config.docker_bin, &app, &image, &checkout_dir, log).await?;
 
-        log_line(log, "==> starting container");
+        log.write_line("==> starting container");
 
-        docker::replace_container(
-            &configuration.docker_bin,
-            &app,
-            &image,
-            &configuration.app_bind,
-            log,
-        )
-        .await
-        .map_err(|msg| Failure {
-            msg,
-            replaced: true,
-        })?;
+        docker::replace_container(&config.docker_bin, &app, &image, &config.app_bind, log)
+            .await
+            .map_err(|message| DeployFailure {
+                message,
+                container_replaced: true,
+            })?;
 
-        log_line(
-            log,
-            &format!(
-                "==> live at http://{}:{}",
-                configuration.public_host, app.host_port
-            ),
-        );
+        log.write_line(&format!(
+            "==> live at http://{}:{}",
+            config.public_host, app.host_port
+        ));
 
-        Ok((commit, image))
+        Ok(Release { commit, image })
     }
 }

@@ -8,13 +8,14 @@ use base64::Engine;
 use base64::prelude::BASE64_STANDARD;
 use tokio::process::Command;
 
-use super::process::{run_capture, run_logged};
+use super::process::{capture_stdout, stream_to_log};
+use crate::logging::DeployLogging;
 
 /**
  * Shallow-clones a single branch of `url` into `dest`, which must not exist yet.
  *
  * Only the latest commit is fetched (`--depth 1`), which keeps clones fast.
- * Git's output is streamed to the `log` file. The `--` before the URL stops git
+ * Git's output is streamed to the deploy `log`. The `--` before the URL stops git
  * from ever reading the URL as a command-line option.
  *
  * With a GitHub App installation `token`, git authenticates to github.com over
@@ -32,7 +33,7 @@ pub async fn clone(
     url: &str,
     branch: &str,
     dest: &Path,
-    log: &Path,
+    log: &DeployLogging,
     token: Option<&str>,
 ) -> Result<(), String> {
     let mut cmd = Command::new(git);
@@ -62,7 +63,7 @@ pub async fn clone(
             );
     }
     let shown = format!("git clone --depth 1 --branch {branch} {url}");
-    run_logged(cmd, &shown, log).await
+    stream_to_log(cmd, &shown, log).await
 }
 
 /**
@@ -75,5 +76,5 @@ pub async fn clone(
 pub async fn head_commit(git: &str, repo: &Path) -> Result<String, String> {
     let mut cmd = Command::new(git);
     cmd.arg("-C").arg(repo).args(["rev-parse", "HEAD"]);
-    run_capture(cmd).await
+    capture_stdout(cmd).await
 }

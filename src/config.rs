@@ -98,11 +98,6 @@ impl Config {
         self.data_dir.join("tharhosting.db")
     }
 
-    /** Directory holding one log file per deployment. */
-    pub fn logs_dir(&self) -> PathBuf {
-        self.data_dir.join("logs")
-    }
-
     /** Directory holding the git checkouts that get built. */
     pub fn builds_dir(&self) -> PathBuf {
         self.data_dir.join("builds")

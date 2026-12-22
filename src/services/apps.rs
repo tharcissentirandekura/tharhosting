@@ -15,6 +15,7 @@ use crate::db::database::Database;
 use crate::db::errors::DbError;
 use crate::domain::app::{App, AppPatch, AppStatus};
 use crate::domain::validation::*;
+use crate::logging::DeployLogStore;
 use crate::services::coordinator::{AppOperationCoordinator, OperationPermit};
 use crate::tools::docker;
 
@@ -45,16 +46,29 @@ pub struct AppService {
     db: Database,
     config: Arc<Config>,
     coordinator: AppOperationCoordinator,
+    /** Deploy logs, deleted along with an app. */
+    logs: DeployLogStore,
 }
 
 impl AppService {
-    pub fn new(db: Database, config: Arc<Config>, coordinator: AppOperationCoordinator) -> Self {
+    /**
+     * Creates the app service on top of the shared database, config,
+     * operation coordinator and deploy log store.
+     */
+    pub fn new(
+        db: Database,
+        config: Arc<Config>,
+        coordinator: AppOperationCoordinator,
+        logs: DeployLogStore,
+    ) -> Self {
         Self {
             db,
             config,
             coordinator,
+            logs,
         }
     }
+
     /**
      * Returns all registered applications.
      */
@@ -208,9 +222,7 @@ impl AppService {
         let deployments = self.db.apps().delete(app.id).await?;
 
         for id in deployments {
-            let path = self.config.logs_dir().join(format!("{id}.log"));
-
-            let _ = tokio::fs::remove_file(path).await;
+            self.logs.remove(id).await;
         }
 
         log::info!("deleted app {}", app.name);
