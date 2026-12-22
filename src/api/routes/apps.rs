@@ -69,7 +69,7 @@ pub async fn create_app(
     log::info!("created app {} on host port {}", app.name, app.host_port);
 
     let deployment = if deploy {
-        Some(context.deployment.start(app.id, Trigger::Manual).await?)
+        Some(context.deployments.deploy(app.id, Trigger::Manual).await?)
     } else {
         None
     };

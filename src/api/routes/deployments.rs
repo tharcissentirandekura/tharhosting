@@ -22,8 +22,8 @@ pub async fn list_deployments(
     Path(key): Path<String>,
 ) -> ApiResult<Json<Vec<Deployment>>> {
     let app = context.apps.get(&key).await?;
-    let deps = context.deployment.list_for_app(app.id).await?;
-    Ok(Json(deps))
+    let deployments = context.deployments.list_for_app(app.id).await?;
+    Ok(Json(deployments))
 }
 
 /**
@@ -42,7 +42,7 @@ pub async fn get_deployment(
     Path(id): Path<String>,
 ) -> ApiResult<Json<Deployment>> {
     let id = parse_id(&id)?;
-    Ok(Json(context.deployment.get(id).await?))
+    Ok(Json(context.deployments.get(id).await?))
 }
 
 /**
@@ -58,7 +58,7 @@ pub async fn deployment_logs(
     Query(q): Query<LogQuery>,
 ) -> ApiResult<impl IntoResponse> {
     let id = parse_id(&id)?;
-    let logs = context.deployment.read_logs(id, q.offset).await?;
+    let chunk = context.deployments.read_log(id, q.offset).await?;
     Ok((
         [
             (
@@ -67,13 +67,13 @@ pub async fn deployment_logs(
             ),
             (
                 header::HeaderName::from_static("x-log-offset"),
-                logs.next_offset.to_string(),
+                chunk.next_offset.to_string(),
             ),
             (
                 header::HeaderName::from_static("x-deploy-done"),
-                logs.done.to_string(),
+                chunk.done.to_string(),
             ),
         ],
-        logs.bytes,
+        chunk.bytes,
     ))
 }

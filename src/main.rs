@@ -9,6 +9,7 @@
 use tharhosting::config::Config;
 use tharhosting::context::AppContext;
 use tharhosting::db::database::Database;
+use tharhosting::logging::DeployLogStore;
 use tharhosting::tools::github_app::GithubApp;
 
 /**
@@ -32,11 +33,15 @@ async fn main() {
         }
     };
 
-    for dir in [config.logs_dir(), config.builds_dir()] {
-        if let Err(e) = std::fs::create_dir_all(&dir) {
-            log::error!("cannot create {}: {e}", dir.display());
-            std::process::exit(1);
-        }
+    let logs = DeployLogStore::in_data_dir(&config.data_dir);
+    if let Err(e) = logs.create_dir() {
+        log::error!("cannot create {}: {e}", logs.dir().display());
+        std::process::exit(1);
+    }
+    let builds_dir = config.builds_dir();
+    if let Err(e) = std::fs::create_dir_all(&builds_dir) {
+        log::error!("cannot create {}: {e}", builds_dir.display());
+        std::process::exit(1);
     }
     let database_path = config.database_path();
     let db = match Database::open(&database_path).await {

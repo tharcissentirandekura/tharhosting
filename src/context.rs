@@ -6,6 +6,7 @@ use std::sync::Arc;
 
 use crate::config::Config;
 use crate::db::database::Database;
+use crate::logging::DeployLogStore;
 use crate::services::apps::AppService;
 use crate::services::coordinator::AppOperationCoordinator;
 use crate::services::deployments::DeploymentService;
@@ -18,7 +19,7 @@ use crate::tools::github_app::GithubApp;
 pub struct AppContext {
     pub apps: AppService,
     pub config: Arc<Config>,
-    pub deployment: DeploymentService,
+    pub deployments: DeploymentService,
 }
 
 impl AppContext {
@@ -28,14 +29,21 @@ impl AppContext {
     pub fn new(config: Config, db: Database) -> Self {
         let config = Arc::new(config);
         let coordinator = AppOperationCoordinator::new();
+        let logs = DeployLogStore::in_data_dir(&config.data_dir);
 
-        let apps = AppService::new(db.clone(), Arc::clone(&config), coordinator.clone());
-        let deployment = DeploymentService::new(db.clone(), Arc::clone(&config), coordinator);
+        let apps = AppService::new(
+            db.clone(),
+            Arc::clone(&config),
+            coordinator.clone(),
+            logs.clone(),
+        );
+        let deployments =
+            DeploymentService::new(db.clone(), Arc::clone(&config), coordinator, logs);
 
         Self {
             apps,
             config,
-            deployment,
+            deployments,
         }
     }
 
@@ -43,7 +51,7 @@ impl AppContext {
      * Configures GitHub App authentication.
      */
     pub fn with_github(mut self, github: Option<GithubApp>) -> Self {
-        self.deployment = self.deployment.with_github(github);
+        self.deployments = self.deployments.with_github(github);
         self
     }
 }
