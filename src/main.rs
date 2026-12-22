@@ -35,7 +35,10 @@ async fn main() {
 
     let data = DataDir::new(config.data_dir.clone());
     if let Err(e) = data.create_all() {
-        log::error!("cannot create the data dir layout in {}: {e}", data.root().display());
+        log::error!(
+            "cannot create the data dir layout in {}: {e}",
+            data.root().display()
+        );
         std::process::exit(1);
     }
     let database_path = data.database_path();

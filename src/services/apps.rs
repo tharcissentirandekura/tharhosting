@@ -15,8 +15,8 @@ use crate::db::database::Database;
 use crate::db::errors::DbError;
 use crate::domain::app::{App, AppPatch, AppStatus};
 use crate::domain::validation::*;
-use crate::storage::{DeployCheckoutStore, DeployLogStore};
 use crate::services::coordinator::{AppOperationCoordinator, OperationPermit};
+use crate::storage::{DeployCheckoutStore, DeployLogStore};
 use crate::tools::docker;
 
 /**

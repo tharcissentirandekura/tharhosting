@@ -10,8 +10,8 @@ use tower::ServiceExt;
 
 use super::*;
 use crate::config::Config;
-use crate::storage::DataDir;
 use crate::db::database::Database;
+use crate::storage::DataDir;
 
 struct Harness {
     state: AppContext,
