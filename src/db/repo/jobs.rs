@@ -1,5 +1,5 @@
 use chrono::{DateTime, Utc};
-use sqlx::SqlitePool;
+use sqlx::{SqliteConnection, SqlitePool};
 use uuid::Uuid;
 
 use crate::db::model::DbAppStatus;
@@ -24,6 +24,8 @@ pub struct Job {
     /** The app's status before this deploy, restored if the deploy fails early. */
     pub previous_status: DbAppStatus,
     pub status: JobStatus,
+    /** How many times a worker has claimed this job, including this one. */
+    pub attempts: i64,
     pub error: Option<String>,
     pub created_at: DateTime<Utc>,
     pub claimed_at: Option<DateTime<Utc>>,
@@ -40,11 +42,12 @@ impl JobRepository {
         Self { pool }
     }
 
-    /// Adds a job to the queue and returns its id.
-    ///
-    /// Called by the API handler;then the worker claims the job later
-    pub async fn enqueue(
-        &self,
+    /**
+     * Adds a job inside the caller's transaction and returns its id, so the
+     * job and the deployment it runs are saved together or not at all.
+     */
+    pub(in crate::db) async fn enqueue_in(
+        conn: &mut SqliteConnection,
         app_id: Uuid,
         deployment_id: Uuid,
         previous_status: AppStatus,
@@ -60,7 +63,7 @@ impl JobRepository {
         .bind(deployment_id)
         .bind(DbAppStatus::from(previous_status))
         .bind(Utc::now())
-        .execute(&self.pool)
+        .execute(conn)
         .await?;
 
         Ok(id)
@@ -69,7 +72,7 @@ impl JobRepository {
     /// Returns a job by ID, or `None` if it doesn't exist.
     pub async fn find(&self, job_id: Uuid) -> Result<Option<Job>, sqlx::Error> {
         sqlx::query_as::<_, Job>(
-            "SELECT id, app_id, deployment_id, previous_status, status, error, created_at, claimed_at, finished_at
+            "SELECT id, app_id, deployment_id, previous_status, status, attempts, error, created_at, claimed_at, finished_at
              FROM jobs WHERE id = ?",
         )
         .bind(job_id)
@@ -80,11 +83,11 @@ impl JobRepository {
     /// Claims the oldest queued job, or returns `None` if the queue is empty.
     pub async fn claim_next_job(&self) -> Result<Option<Job>, sqlx::Error> {
         sqlx::query_as::<_, Job>(
-            "UPDATE jobs SET status = 'claimed', claimed_at = ?
+            "UPDATE jobs SET status = 'claimed', claimed_at = ?, attempts = attempts + 1
              WHERE seq = (
                  SELECT seq FROM jobs WHERE status = 'queued' ORDER BY seq LIMIT 1
              )
-             RETURNING id, app_id, deployment_id, previous_status, status, error, created_at, claimed_at, finished_at",
+             RETURNING id, app_id, deployment_id, previous_status, status, attempts, error, created_at, claimed_at, finished_at",
         )
         .bind(Utc::now())
         .fetch_optional(&self.pool)
@@ -135,21 +138,6 @@ impl JobRepository {
         .await?;
 
         Ok(result.rows_affected() == 1)
-    }
-
-    /// Marks jobs interrupted by a restart as stale and returns how many changed.
-    ///
-    /// Call once at startup, before the worker starts.
-    pub async fn mark_interrupted_jobs_as_stale(&self) -> Result<u64, sqlx::Error> {
-        let result = sqlx::query(
-            "UPDATE jobs SET status = 'stale', finished_at = ?
-             WHERE status IN ('claimed', 'running')",
-        )
-        .bind(Utc::now())
-        .execute(&self.pool)
-        .await?;
-
-        Ok(result.rows_affected())
     }
 
     /// Returns how many jobs are waiting to be claimed

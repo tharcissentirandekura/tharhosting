@@ -91,11 +91,14 @@ impl Deployer{
      * If the deploy log can't be opened, the deployment fails before any step
      * runs: a deploy whose output nobody can read is impossible to debug.
      *
+     * Nothing runs, and nothing is saved, unless the deployment is still
+     * queued: one that already succeeded or failed is left as it is.
+     *
      * # Errors
      *
-     * Returns the failure message if the deployment failed, or if its outcome
-     * could not be saved. The deployment row is already updated either way;
-     * the message is for the caller's own bookkeeping, such as a job record.
+     * Returns the failure message if the deployment failed, wasn't queued, or
+     * its outcome could not be saved. The message is for the caller's own
+     * bookkeeping, such as a job record.
      */
     pub async fn run(
         &self,
@@ -103,6 +106,18 @@ impl Deployer{
         deployment_id: Uuid,
         previous_status: AppStatus,
     ) -> Result<(), String> {
+        match self.db.deployments().mark_building(deployment_id).await {
+            Ok(true) => {}
+            Ok(false) => {
+                log::warn!("deployment {deployment_id} is no longer queued; not running it");
+                return Err("deployment is no longer queued".to_string());
+            }
+            Err(e) => {
+                log::error!("could not mark deployment {deployment_id} as building: {e}");
+                return Err(format!("could not mark deployment as building: {e}"));
+            }
+        }
+
         let result = match self.logs.open(deployment_id) {
             Ok(log) => {
                 let result = self.run_steps(app_id, deployment_id, &log).await;
@@ -175,12 +190,6 @@ impl Deployer{
         log: &DeployLogging,
     ) -> Result<Release, DeployFailure> {
         let config = &self.config;
-
-        self.db
-            .deployments()
-            .mark_building(deployment_id)
-            .await
-            .map_err(|e| e.to_string())?;
 
         let app = self
             .db

@@ -39,10 +39,11 @@ async fn harness(token: Option<&str>, secret: Option<&str>) -> Harness {
     let db = Database::open(&DataDir::new(config.data_dir.clone()).database_path())
         .await
         .unwrap();
-    Harness {
-        state: AppContext::new(config, db),
-        _dir: dir,
-    }
+    let state = AppContext::new(config, db);
+    // Deploys only queue jobs; like `main`, start a worker to run them.
+    let worker = state.job_worker();
+    tokio::spawn(async move { worker.run().await });
+    Harness { state, _dir: dir }
 }
 
 async fn call(

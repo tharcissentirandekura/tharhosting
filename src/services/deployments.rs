@@ -1,6 +1,7 @@
 /*!
  * Deployment service: accepts deployments, and looks up their status,
- * history and logs. The `Deployer` does the actual deploying work.
+ * history and logs. Accepting a deployment only queues it; the background
+ * `JobWorker` runs it with the `Deployer`.
  */
 
 use uuid::Uuid;
@@ -8,8 +9,7 @@ use uuid::Uuid;
 use crate::api::error::{ApiResult, AppError};
 use crate::db::database::Database;
 use crate::db::model::{Deployment, DeploymentStatus, Trigger};
-use crate::domain::app::AppStatus;
-use crate::services::{Deployer, AppOperationCoordinator};
+use crate::services::AppOperationCoordinator;
 use crate::storage:: DeployLogStore;
 
 /**
@@ -20,7 +20,6 @@ pub struct DeploymentService {
     db: Database,
     operations: AppOperationCoordinator,
     logs: DeployLogStore,
-    deployer: Deployer,
 }
 
 
@@ -45,29 +44,19 @@ impl DeploymentService {
         db: Database,
         operations: AppOperationCoordinator,
         logs: DeployLogStore,
-        deployer: Deployer
     ) -> Self {
         Self {
             db,
             operations,
             logs,
-            deployer
         }
     }
 
     /**
-     * Replaces the deployer, so the service and the background worker can
-     * share one that is already configured (for example, with GitHub).
-     */
-    pub fn with_deployer(mut self, deployer: Deployer) -> Self {
-        self.deployer = deployer;
-        self
-    }
-
-    /**
-     * Records a deployment and runs it in the background.
+     * Records a deployment and queues the job that runs it.
      *
-     * The application is marked as deploying immediately.
+     * The application is marked as deploying immediately. The background
+     * worker picks the job up and runs the deploy.
      * Only one operation per application is allowed at a time.
      *
      * # Errors
@@ -76,22 +65,15 @@ impl DeploymentService {
      * another operation is in progress, or persistence fails.
      */
     pub async fn deploy(&self, app_id: Uuid, trigger: Trigger) -> Result<Deployment, AppError> {
-        let permit = self
+        // Held only while recording, so a concurrent delete can't interleave
+        // with it. The worker takes its own permit when it runs the job.
+        let _permit = self
             .operations
             .try_acquire(app_id)
             .ok_or_else(|| AppError::Conflict("another operation is in progress".into()))?;
 
         let deployment = Deployment::new(app_id, trigger);
-        let previous_status = self.record_begin(&deployment).await?;
-
-        let deployer = self.deployer.clone();
-        let deployment_id = deployment.id;
-
-        tokio::spawn(async move {
-            let _permit = permit;
-            //call deployer 
-            deployer.run(app_id, deployment_id, previous_status).await.ok();
-        });
+        self.record_begin(&deployment).await?;
 
         Ok(deployment)
     }
@@ -133,8 +115,8 @@ impl DeploymentService {
     }
 
     /**
-     * Persists a queued deployment, marks its application as
-     * deploying, and returns the application's status from before,
+     * Persists a queued deployment and its job, and marks its application
+     * as deploying. The job keeps the application's status from before,
      * so it can be restored if the deployment fails harmlessly.
      *
      * # Errors
@@ -142,7 +124,7 @@ impl DeploymentService {
      * Returns an error if the application does not exist
      * or the database operation fails.
      */
-    async fn record_begin(&self, deployment: &Deployment) -> Result<AppStatus, AppError> {
+    async fn record_begin(&self, deployment: &Deployment) -> Result<(), AppError> {
         let app = self
             .db
             .apps()
@@ -150,10 +132,10 @@ impl DeploymentService {
             .await?
             .ok_or(AppError::NotFound("app"))?;
 
-        if !self.db.deployments().begin(deployment).await? {
+        if !self.db.deployments().begin(deployment, app.status).await? {
             return Err(AppError::NotFound("app"));
         }
 
-        Ok(app.status)
+        Ok(())
     }
 }

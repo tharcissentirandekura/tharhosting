@@ -108,6 +108,8 @@ impl JobWorker {
     /**
      * Waits until no other operation is running on the app, then takes the
      * app's permit.
+     * 
+     * Somehow similar to sleeplock
      */
     async fn wait_for_permit(&self, app_id: Uuid) -> OperationPermit {
         const RETRY_DELAY: Duration = Duration::from_millis(500);

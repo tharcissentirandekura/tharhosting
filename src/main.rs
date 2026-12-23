@@ -2,8 +2,9 @@
  * tharhosting server entry point.
  *
  * Loads `.env` (if present), reads configuration, prepares the data
- * directories, opens the database, recovers deployments interrupted by a
- * previous run, and then serves the API until Ctrl-C.
+ * directories, opens the database, requeues deployments interrupted by a
+ * previous run, starts the background job worker, and then serves the API
+ * until Ctrl-C.
  */
 
 use tharhosting::config::Config;
@@ -49,12 +50,17 @@ async fn main() {
             std::process::exit(1);
         }
     };
-    /*Recover failed deployment when restarting the app servers
-     * TODO: Instead of failing, try to recover the deploy (retry may be?)
-     */
+    // A restart: interrupted jobs go back in the queue, before the
+    // worker starts. Deployments that can't be retried are marked failed.
     match db.deployments().recover_interrupted().await {
-        Ok(0) => {}
-        Ok(n) => log::warn!("marked {n} interrupted deployment(s) as failed"),
+        Ok(recovered) => {
+            if recovered.requeued > 0 {
+                log::warn!("requeued {} interrupted deployment(s)", recovered.requeued);
+            }
+            if recovered.failed > 0 {
+                log::warn!("marked {} interrupted deployment(s) as failed", recovered.failed);
+            }
+        }
         Err(e) => log::error!("cannot write db: {e}"),
     }
 
@@ -91,6 +97,11 @@ async fn main() {
 
     // Build the api router.
     let tharhosting_platform_context = AppContext::new(config, db).with_github(github);
+
+    // Built after `with_github`, so private repos can be cloned by queued deploys.
+    let worker = tharhosting_platform_context.job_worker();
+    tokio::spawn(async move { worker.run().await });
+
     let app = tharhosting::api::router(tharhosting_platform_context);
     let address_binding = tokio::net::TcpListener::bind(&addr).await;
     let listener = match address_binding {

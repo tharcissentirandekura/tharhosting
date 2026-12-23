@@ -7,6 +7,8 @@ CREATE TABLE IF NOT EXISTS jobs (
     deployment_id BLOB NOT NULL UNIQUE REFERENCES deployments (id) ON DELETE CASCADE,
     previous_status TEXT NOT NULL
         CHECK (previous_status IN ('created', 'deploying', 'running', 'stopped', 'failed')),
+    -- How many times a worker has claimed this job; caps retries after restarts.
+    attempts INTEGER NOT NULL DEFAULT 0,
     status TEXT NOT NULL DEFAULT 'queued'
         CHECK (status IN (
             'queued',

@@ -22,7 +22,7 @@ pub struct AppContext {
     db: Database,
     /** Shared with the services, so the worker and API never touch one app at once. */
     coordinator: AppOperationCoordinator,
-    /** Shared with `deployments`, so both use the same GitHub configuration. */
+    /** Runs deployments; only the background worker uses it. */
     deployer: Deployer,
 }
 
@@ -49,12 +49,7 @@ impl AppContext {
             data.logs(),
             data.checkouts(),
         );
-        let deployments = DeploymentService::new(
-            db.clone(),
-            coordinator.clone(),
-            data.logs(),
-            deployer.clone(),
-        );
+        let deployments = DeploymentService::new(db.clone(), coordinator.clone(), data.logs());
 
         Self {
             apps,
@@ -71,7 +66,6 @@ impl AppContext {
      */
     pub fn with_github(mut self, github: Option<GithubApp>) -> Self {
         self.deployer = self.deployer.with_github(github);
-        self.deployments = self.deployments.with_deployer(self.deployer.clone());
         self
     }
 
