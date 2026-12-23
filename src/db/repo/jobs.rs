@@ -2,6 +2,9 @@ use chrono::{DateTime, Utc};
 use sqlx::SqlitePool;
 use uuid::Uuid;
 
+use crate::db::model::DbAppStatus;
+use crate::domain::app::AppStatus;
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq, sqlx::Type)]
 #[sqlx(rename_all = "lowercase")]
 pub enum JobStatus {
@@ -17,7 +20,11 @@ pub enum JobStatus {
 pub struct Job {
     pub id: Uuid,
     pub app_id: Uuid,
+    pub deployment_id: Uuid,
+    /** The app's status before this deploy, restored if the deploy fails early. */
+    pub previous_status: DbAppStatus,
     pub status: JobStatus,
+    pub error: Option<String>,
     pub created_at: DateTime<Utc>,
     pub claimed_at: Option<DateTime<Utc>>,
     pub finished_at: Option<DateTime<Utc>>,
@@ -33,36 +40,134 @@ impl JobRepository {
         Self { pool }
     }
 
-    /*
-     * Adds a job to the queue and returns the job id
-     * Called by the API handler; the worker then claims the job later
-     */
-    pub async fn enqueue(&self, app_id: Uuid) -> Result<Uuid, sqlx::Error> {
+    /// Adds a job to the queue and returns its id.
+    ///
+    /// Called by the API handler;then the worker claims the job later
+    pub async fn enqueue(
+        &self,
+        app_id: Uuid,
+        deployment_id: Uuid,
+        previous_status: AppStatus,
+    ) -> Result<Uuid, sqlx::Error> {
         let id = Uuid::new_v4();
 
-        sqlx::query("INSERT INTO jobs (id, app_id, created_at) VALUES (?, ?, ?)")
-            .bind(id)
-            .bind(app_id)
-            .bind(Utc::now())
-            .execute(&self.pool)
-            .await?;
+        sqlx::query(
+            "INSERT INTO jobs (id, app_id, deployment_id, previous_status, created_at)
+             VALUES (?, ?, ?, ?, ?)",
+        )
+        .bind(id)
+        .bind(app_id)
+        .bind(deployment_id)
+        .bind(DbAppStatus::from(previous_status))
+        .bind(Utc::now())
+        .execute(&self.pool)
+        .await?;
 
         Ok(id)
     }
 
-    /* Claims the oldest queued job, or returns `None` if the queue is empty
-     * First in First out order
-     */
+    /// Returns a job by ID, or `None` if it doesn't exist.
+    pub async fn find(&self, job_id: Uuid) -> Result<Option<Job>, sqlx::Error> {
+        sqlx::query_as::<_, Job>(
+            "SELECT id, app_id, deployment_id, previous_status, status, error, created_at, claimed_at, finished_at
+             FROM jobs WHERE id = ?",
+        )
+        .bind(job_id)
+        .fetch_optional(&self.pool)
+        .await
+    }
+
+    /// Claims the oldest queued job, or returns `None` if the queue is empty.
     pub async fn claim_next_job(&self) -> Result<Option<Job>, sqlx::Error> {
         sqlx::query_as::<_, Job>(
             "UPDATE jobs SET status = 'claimed', claimed_at = ?
              WHERE seq = (
                  SELECT seq FROM jobs WHERE status = 'queued' ORDER BY seq LIMIT 1
              )
-             RETURNING id, app_id, status, created_at, claimed_at, finished_at",
+             RETURNING id, app_id, deployment_id, previous_status, status, error, created_at, claimed_at, finished_at",
         )
         .bind(Utc::now())
         .fetch_optional(&self.pool)
         .await
+    }
+
+    /// Marks a claimed job as running.
+    ///
+    /// Returns `false` if the job doesn't exist or isn't claimed.
+    pub async fn mark_running(&self, job_id: Uuid) -> Result<bool, sqlx::Error> {
+        let result =
+            sqlx::query("UPDATE jobs SET status = 'running' WHERE id = ? AND status = 'claimed'")
+                .bind(job_id)
+                .execute(&self.pool)
+                .await?;
+
+        Ok(result.rows_affected() == 1)
+    }
+
+    /// Marks a running job as finished.
+    ///
+    /// Returns `false` if the job doesn't exist or isn't running.
+    pub async fn mark_finished(&self, job_id: Uuid) -> Result<bool, sqlx::Error> {
+        let result = sqlx::query(
+            "UPDATE jobs SET status = 'finished', finished_at = ?
+             WHERE id = ? AND status = 'running'",
+        )
+        .bind(Utc::now())
+        .bind(job_id)
+        .execute(&self.pool)
+        .await?;
+
+        Ok(result.rows_affected() == 1)
+    }
+
+    /// Marks a claimed or running job as failed and saves the reason.
+    ///
+    /// Returns `false` if the job doesn't exist or isn't claimed or running.
+    pub async fn mark_failed(&self, job_id: Uuid, error: &str) -> Result<bool, sqlx::Error> {
+        let result = sqlx::query(
+            "UPDATE jobs SET status = 'failed', error = ?, finished_at = ?
+             WHERE id = ? AND status IN ('claimed', 'running')",
+        )
+        .bind(error)
+        .bind(Utc::now())
+        .bind(job_id)
+        .execute(&self.pool)
+        .await?;
+
+        Ok(result.rows_affected() == 1)
+    }
+
+    /// Marks jobs interrupted by a restart as stale and returns how many changed.
+    ///
+    /// Call once at startup, before the worker starts.
+    pub async fn mark_interrupted_jobs_as_stale(&self) -> Result<u64, sqlx::Error> {
+        let result = sqlx::query(
+            "UPDATE jobs SET status = 'stale', finished_at = ?
+             WHERE status IN ('claimed', 'running')",
+        )
+        .bind(Utc::now())
+        .execute(&self.pool)
+        .await?;
+
+        Ok(result.rows_affected())
+    }
+
+    /// Returns how many jobs are waiting to be claimed
+    pub async fn count_waiting_jobs(&self) -> Result<i64, sqlx::Error> {
+        sqlx::query_scalar("SELECT COUNT(*) FROM jobs WHERE status = 'queued'")
+            .fetch_one(&self.pool)
+            .await
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[sqlx::test(migrations = "src/db/migrations")]
+    async fn claiming_an_empty_queue_returns_none(pool: SqlitePool) {
+        let job_queue = JobRepository::new(pool);
+        let claimed_job = job_queue.claim_next_job().await.unwrap();
+        assert!(claimed_job.is_none());
     }
 }

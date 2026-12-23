@@ -4,6 +4,9 @@ CREATE TABLE IF NOT EXISTS jobs (
     seq INTEGER PRIMARY KEY AUTOINCREMENT,
     id BLOB NOT NULL UNIQUE,
     app_id BLOB NOT NULL,
+    deployment_id BLOB NOT NULL UNIQUE REFERENCES deployments (id) ON DELETE CASCADE,
+    previous_status TEXT NOT NULL
+        CHECK (previous_status IN ('created', 'deploying', 'running', 'stopped', 'failed')),
     status TEXT NOT NULL DEFAULT 'queued'
         CHECK (status IN (
             'queued',
@@ -13,7 +16,7 @@ CREATE TABLE IF NOT EXISTS jobs (
             'finished',
             'stale'
         )),
-    error TEXT
+    error TEXT,
     created_at TEXT NOT NULL,
     claimed_at TEXT,
     finished_at TEXT,

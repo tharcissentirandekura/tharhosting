@@ -5,12 +5,11 @@
 use std::sync::Arc;
 
 use crate::config::Config;
-use crate::db::database::Database;
-use crate::services::apps::AppService;
-use crate::services::coordinator::AppOperationCoordinator;
-use crate::services::deployments::DeploymentService;
+use crate::db::Database;
+use crate::services::{AppOperationCoordinator, AppService, Deployer, DeploymentService};
 use crate::storage::DataDir;
-use crate::tools::github_app::GithubApp;
+use crate::tools::GithubApp;
+use crate::worker::JobWorker;
 
 /**
  * Contains shared infrastructure and application services.
@@ -20,6 +19,11 @@ pub struct AppContext {
     pub apps: AppService,
     pub config: Arc<Config>,
     pub deployments: DeploymentService,
+    db: Database,
+    /** Shared with the services, so the worker and API never touch one app at once. */
+    coordinator: AppOperationCoordinator,
+    /** Shared with `deployments`, so both use the same GitHub configuration. */
+    deployer: Deployer,
 }
 
 impl AppContext {
@@ -38,18 +42,27 @@ impl AppContext {
             data.logs(),
             data.checkouts(),
         );
-        let deployments = DeploymentService::new(
+
+        let deployer = Deployer::new(
             db.clone(),
             Arc::clone(&config),
-            coordinator,
             data.logs(),
             data.checkouts(),
+        );
+        let deployments = DeploymentService::new(
+            db.clone(),
+            coordinator.clone(),
+            data.logs(),
+            deployer.clone(),
         );
 
         Self {
             apps,
             config,
             deployments,
+            db,
+            coordinator,
+            deployer,
         }
     }
 
@@ -57,7 +70,20 @@ impl AppContext {
      * Configures GitHub App authentication.
      */
     pub fn with_github(mut self, github: Option<GithubApp>) -> Self {
-        self.deployments = self.deployments.with_github(github);
+        self.deployer = self.deployer.with_github(github);
+        self.deployments = self.deployments.with_deployer(self.deployer.clone());
         self
+    }
+
+    /**
+     * Builds the background job worker. It shares this context's coordinator
+     * and deployer, so call it after `with_github`.
+     */
+    pub fn job_worker(&self) -> JobWorker {
+        JobWorker::new(
+            self.db.jobs(),
+            self.deployer.clone(),
+            self.coordinator.clone(),
+        )
     }
 }
