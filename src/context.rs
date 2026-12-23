@@ -1,5 +1,5 @@
 /*!
- * Shared application state used by HTTP request handlers.
+ * Shared application context used by services, and HTTP request handlers.
  */
 
 use std::sync::Arc;

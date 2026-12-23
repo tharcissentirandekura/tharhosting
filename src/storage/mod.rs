@@ -45,7 +45,7 @@ impl DataDir {
         &self.root
     }
 
-    /** Path of the SQLite database file. */
+    /** Path of the database file. */
     pub fn database_path(&self) -> PathBuf {
         const DATABASE_FILE: &str = "tharhosting.db";
         self.root.join(DATABASE_FILE)

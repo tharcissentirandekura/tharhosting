@@ -49,6 +49,9 @@ async fn main() {
             std::process::exit(1);
         }
     };
+    /*Recover failed deployment when restarting the app servers
+     * TODO: Instead of failing, try to recover the deploy (retry may be?)
+     */
     match db.deployments().recover_interrupted().await {
         Ok(0) => {}
         Ok(n) => log::warn!("marked {n} interrupted deployment(s) as failed"),
@@ -87,7 +90,8 @@ async fn main() {
     log::info!("data dir: {}", config.data_dir.display());
 
     // Build the api router.
-    let app = tharhosting::api::router(AppContext::new(config, db).with_github(github));
+    let tharhosting_platform_context = AppContext::new(config, db).with_github(github);
+    let app = tharhosting::api::router(tharhosting_platform_context);
     let address_binding = tokio::net::TcpListener::bind(&addr).await;
     let listener = match address_binding {
         Ok(tcp) => tcp,
@@ -100,7 +104,7 @@ async fn main() {
     axum::serve(listener, app)
         .with_graceful_shutdown(async {
             let _ = tokio::signal::ctrl_c().await;
-            log::info!("shutting down");
+            log::info!("ctl+c was pressed: => shutting down");
         })
         .await
         .expect("server error");

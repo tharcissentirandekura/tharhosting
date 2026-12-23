@@ -126,7 +126,7 @@ mod tests {
         assert!(resolve_inside(&root, "../secret").is_none());
     }
 
-    #[cfg(unix)]
+    // #[cfg(unix)]
     #[test]
     fn resolve_inside_rejects_symlinks_out_of_the_root() {
         let parent = tempfile::tempdir().unwrap();
