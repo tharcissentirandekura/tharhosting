@@ -36,7 +36,7 @@ impl JobRepository {
     /*
      * Adds a job to the queue and returns the job id
      * Called by the API handler; the worker then claims the job later
-    */
+     */
     pub async fn enqueue(&self, app_id: Uuid) -> Result<Uuid, sqlx::Error> {
         let id = Uuid::new_v4();
 
@@ -53,7 +53,7 @@ impl JobRepository {
     /* Claims the oldest queued job, or returns `None` if the queue is empty
      * First in First out order
      */
-    pub async fn claim(&self) -> Result<Option<Job>, sqlx::Error> {
+    pub async fn claim_next_job(&self) -> Result<Option<Job>, sqlx::Error> {
         sqlx::query_as::<_, Job>(
             "UPDATE jobs SET status = 'claimed', claimed_at = ?
              WHERE seq = (
@@ -66,5 +66,3 @@ impl JobRepository {
         .await
     }
 }
-
-
