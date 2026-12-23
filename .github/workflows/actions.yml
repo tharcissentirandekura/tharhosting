@@ -20,12 +20,17 @@ jobs:
       run: cargo fmt --all --check
 
   build:
-
+    needs: fmt
     runs-on: ubuntu-latest
-
+    if: false
     steps:
     - uses: actions/checkout@v4
     - name: Build
       run: cargo build --verbose
-    - name: Run tests
-      run: cargo test --verbose
+  test:
+    needs: fmt
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: run tests 
+        run: cargo test --verbose
