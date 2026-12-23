@@ -7,3 +7,4 @@ pub mod domain;
 pub mod services;
 pub mod storage;
 pub mod tools;
+pub mod worker;

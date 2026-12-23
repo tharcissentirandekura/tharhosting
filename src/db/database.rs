@@ -11,7 +11,7 @@ use sqlx::SqlitePool;
 use sqlx::sqlite::{SqliteConnectOptions, SqliteJournalMode, SqlitePoolOptions, SqliteSynchronous};
 
 use super::errors::DbError;
-use super::repo::{AppRepo, DeploymentRepo};
+use super::repo::{AppRepo, DeploymentRepo, JobRepository};
 
 /**
  * Handle to the database. Cheap to clone: the pool is reference-counted.
@@ -64,5 +64,10 @@ impl Database {
     /** Queries and changes to deployments. */
     pub fn deployments(&self) -> DeploymentRepo<'_> {
         DeploymentRepo::new(&self.pool)
+    }
+
+    /** The job queue the background worker claims deployments from. */
+    pub fn jobs(&self) -> JobRepository {
+        JobRepository::new(self.pool.clone())
     }
 }

@@ -10,3 +10,6 @@ pub mod database;
 pub mod errors;
 pub mod model;
 pub mod repo;
+
+pub use database::Database;
+pub use repo::{AppRepo, DeploymentRepo, Job, JobRepository};

@@ -8,4 +8,4 @@ mod deployments;
 mod jobs;
 pub use apps::AppRepo;
 pub use deployments::DeploymentRepo;
-pub use jobs::JobRepository;
+pub use jobs::{Job, JobRepository};
