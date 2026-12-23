@@ -1,17 +1,17 @@
 use sqlx::SqlitePool;
 //TODO: in progress file for job queue processor
-pub struct JobRepository<'a>{
-    pool: &'a SqlitePool,
+pub struct JobRepository {
+    pool: SqlitePool,
 }
 
-impl<'a> JobRepository<'a>{
-    pub fn new (pool: &'a SqlitePool)-> Self{
+impl JobRepository {
+    pub fn new (pool: SqlitePool)-> Self{
         JobRepository{
             pool
         }
     }
 
-    pub fn enqueue(&self, app_id: Uuid,) -> Result<(),sqx::Error>{
+    pub async fn enqueue(&self, app_id: Uuid,) -> Result<(),sqx::Error>{
         let query_command = "INSERT INTO jobs (app_id, status) VALUES (?, 'enqueued')";
         sqlx::query(SQL)
             .bind(app_id)
