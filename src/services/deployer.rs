@@ -1,7 +1,7 @@
 /*!
  * The objective of this file is running the dploy steps
  * clone repo -> build -> containerize with docker -> publish
- * 
+ *
  * The code should be the same as that in deployment service
  */
 use std::sync::Arc;
@@ -62,20 +62,25 @@ impl From<String> for DeployFailure {
     }
 }
 
-impl Deployer{
-
+impl Deployer {
     pub fn new(
         db: Database,
         config: Arc<Config>,
         logs: DeployLogStore,
         checkouts: DeployCheckoutStore,
     ) -> Self {
-        Self { db, config, logs, checkouts, github: None }
+        Self {
+            db,
+            config,
+            logs,
+            checkouts,
+            github: None,
+        }
     }
-    
+
     /**
      * Configures optional GitHub App authentication for deployer
-    */
+     */
     pub fn with_github(mut self, github: Option<GithubApp>) -> Self {
         self.github = github.map(Arc::new);
         self

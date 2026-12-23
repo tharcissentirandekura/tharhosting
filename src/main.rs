@@ -58,7 +58,10 @@ async fn main() {
                 log::warn!("requeued {} interrupted deployment(s)", recovered.requeued);
             }
             if recovered.failed > 0 {
-                log::warn!("marked {} interrupted deployment(s) as failed", recovered.failed);
+                log::warn!(
+                    "marked {} interrupted deployment(s) as failed",
+                    recovered.failed
+                );
             }
         }
         Err(e) => log::error!("cannot write db: {e}"),

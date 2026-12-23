@@ -10,7 +10,7 @@ use crate::api::error::{ApiResult, AppError};
 use crate::db::database::Database;
 use crate::db::model::{Deployment, DeploymentStatus, Trigger};
 use crate::services::AppOperationCoordinator;
-use crate::storage:: DeployLogStore;
+use crate::storage::DeployLogStore;
 
 /**
  * Manages the application deployment lifecycle
@@ -22,8 +22,6 @@ pub struct DeploymentService {
     logs: DeployLogStore,
 }
 
-
-
 /**
  * A chunk of a deployment's log, the offset to use for the next read, and
  * whether the deployment has finished (so no more output will come).
@@ -34,17 +32,11 @@ pub struct DeploymentLogChunk {
     pub done: bool,
 }
 
-
-
 impl DeploymentService {
     /**
      * Creates a deployment service with no active deployments.
      */
-    pub fn new(
-        db: Database,
-        operations: AppOperationCoordinator,
-        logs: DeployLogStore,
-    ) -> Self {
+    pub fn new(db: Database, operations: AppOperationCoordinator, logs: DeployLogStore) -> Self {
         Self {
             db,
             operations,

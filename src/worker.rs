@@ -97,7 +97,10 @@ impl JobWorker {
         };
 
         if !recorded {
-            log::warn!("job {} changed state while running; outcome not recorded", job.id);
+            log::warn!(
+                "job {} changed state while running; outcome not recorded",
+                job.id
+            );
         }
 
         // Released only now, after the outcome is recorded.
@@ -108,7 +111,7 @@ impl JobWorker {
     /**
      * Waits until no other operation is running on the app, then takes the
      * app's permit.
-     * 
+     *
      * Somehow similar to sleeplock
      */
     async fn wait_for_permit(&self, app_id: Uuid) -> OperationPermit {

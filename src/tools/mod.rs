@@ -9,5 +9,4 @@ pub mod git;
 pub mod github_app;
 mod process;
 
-
 pub use github_app::GithubApp;
