@@ -15,8 +15,8 @@ use crate::db::database::Database;
 use crate::db::errors::DbError;
 use crate::domain::app::{App, AppPatch, AppStatus};
 use crate::domain::validation::*;
-use crate::logging::DeployLogStore;
 use crate::services::coordinator::{AppOperationCoordinator, OperationPermit};
+use crate::storage::{DeployCheckoutStore, DeployLogStore};
 use crate::tools::docker;
 
 /**
@@ -48,6 +48,8 @@ pub struct AppService {
     coordinator: AppOperationCoordinator,
     /** Deploy logs, deleted along with an app. */
     logs: DeployLogStore,
+    /** Source checkouts, deleted along with an app. */
+    checkouts: DeployCheckoutStore,
 }
 
 impl AppService {
@@ -60,12 +62,14 @@ impl AppService {
         config: Arc<Config>,
         coordinator: AppOperationCoordinator,
         logs: DeployLogStore,
+        checkouts: DeployCheckoutStore,
     ) -> Self {
         Self {
             db,
             config,
             coordinator,
             logs,
+            checkouts,
         }
     }
 
@@ -215,9 +219,7 @@ impl AppService {
         let _ = docker::remove_container(docker_bin, &app).await;
         docker::remove_images(docker_bin, &app).await;
 
-        let build_dir = self.config.builds_dir().join(app.id.to_string());
-
-        let _ = tokio::fs::remove_dir_all(build_dir).await;
+        self.checkouts.remove(app.id).await;
 
         let deployments = self.db.apps().delete(app.id).await?;
 

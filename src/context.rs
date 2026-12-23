@@ -1,15 +1,15 @@
 /*!
- * Shared application state used by HTTP request handlers.
+ * Shared application context used by services, and HTTP request handlers.
  */
 
 use std::sync::Arc;
 
 use crate::config::Config;
 use crate::db::database::Database;
-use crate::logging::DeployLogStore;
 use crate::services::apps::AppService;
 use crate::services::coordinator::AppOperationCoordinator;
 use crate::services::deployments::DeploymentService;
+use crate::storage::DataDir;
 use crate::tools::github_app::GithubApp;
 
 /**
@@ -29,16 +29,22 @@ impl AppContext {
     pub fn new(config: Config, db: Database) -> Self {
         let config = Arc::new(config);
         let coordinator = AppOperationCoordinator::new();
-        let logs = DeployLogStore::in_data_dir(&config.data_dir);
+        let data = DataDir::new(config.data_dir.clone());
 
         let apps = AppService::new(
             db.clone(),
             Arc::clone(&config),
             coordinator.clone(),
-            logs.clone(),
+            data.logs(),
+            data.checkouts(),
         );
-        let deployments =
-            DeploymentService::new(db.clone(), Arc::clone(&config), coordinator, logs);
+        let deployments = DeploymentService::new(
+            db.clone(),
+            Arc::clone(&config),
+            coordinator,
+            data.logs(),
+            data.checkouts(),
+        );
 
         Self {
             apps,

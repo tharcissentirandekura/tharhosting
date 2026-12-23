@@ -11,6 +11,7 @@ use tower::ServiceExt;
 use super::*;
 use crate::config::Config;
 use crate::db::database::Database;
+use crate::storage::DataDir;
 
 struct Harness {
     state: AppContext,
@@ -35,7 +36,9 @@ async fn harness(token: Option<&str>, secret: Option<&str>) -> Harness {
         github_app_id: None,
         github_app_key: None,
     };
-    let db = Database::open(&config.database_path()).await.unwrap();
+    let db = Database::open(&DataDir::new(config.data_dir.clone()).database_path())
+        .await
+        .unwrap();
     Harness {
         state: AppContext::new(config, db),
         _dir: dir,

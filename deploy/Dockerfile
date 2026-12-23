@@ -28,7 +28,7 @@ WORKDIR /app
 COPY --from=builder /app/target/release/tharhosting /usr/local/bin/tharhosting
 
 # The SQLite database is created on first start at
-# $THARHOSTING_DATA/tharhosting.db, next to builds/ and logs/. SQLite itself is
+# $THARHOSTING_DATA/tharhosting.db, next to checkouts/ and logs/. SQLite itself is
 # compiled into the binary (sqlx's bundled build), so no package is needed.
 # Mount a volume on /etc/data to keep the data across container restarts.
 ENV THARHOSTING_HOST=0.0.0.0 \

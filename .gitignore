@@ -3,6 +3,6 @@
 data/
 .tharhosting/
 *.pem
-
+.zed/
 # vitepress docs
 docs/

@@ -5,7 +5,7 @@
 
 use super::process::{capture_stdout, stream_to_log};
 use crate::domain::app::App;
-use crate::logging::DeployLogging;
+use crate::storage::DeployLogging;
 use std::path::Path;
 use tokio::process::Command;
 
@@ -38,11 +38,14 @@ pub async fn build(
     context: &Path,
     log: &DeployLogging,
 ) -> Result<(), String> {
+    // the command this child process can use to append to the log file
     let mut cmd = Command::new(docker);
+    let docker_entry_file = context.join(&app.dockerfile);
+    let app_label = app_label(app);
     cmd.args(["build", "-t", image, "-f"])
-        .arg(context.join(&app.dockerfile))
+        .arg(docker_entry_file)
         .arg("--label")
-        .arg(app_label(app))
+        .arg(app_label)
         .arg(context);
     let shown = format!("docker build -t {image} -f {} .", app.dockerfile);
     stream_to_log(cmd, &shown, log).await
@@ -97,7 +100,7 @@ pub async fn replace_container(
 
     let masked_env: String = app.env.keys().map(|key| format!(" -e {key}=***")).collect();
     let shown = format!("docker run -d --name {name} -p {publish}{masked_env} {image}");
-
+    // create command so that child process docker can append to the log file
     let mut cmd = Command::new(docker);
     cmd.args(&args);
     stream_to_log(cmd, &shown, log).await

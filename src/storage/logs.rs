@@ -1,7 +1,7 @@
 /*!
- * Deploy logs: one file per deployment, kept in the `logs` folder of the data
- * directory. Both tharhosting and the child processes it runs (`git`,
- * `docker`) append to it.
+ * Deploy logs: one file per deployment, `<data_dir>/logs/<deployment id>.log`.
+ * Both tharhosting and the child processes it runs (`git`, `docker`) append
+ * to it.
  *
  * [`DeployLogStore`] owns the folder (where it is, creating it, finding,
  * reading and deleting a deployment's file); [`DeployLogging`] is one open log
@@ -37,14 +37,12 @@ pub struct LogChunk {
 
 impl DeployLogStore {
     /**
-     * The store for the `logs` folder inside `data_dir`. Nothing is created
-     * on disk until [`create_dir`](Self::create_dir) or [`open`](Self::open).
+     * The store for the logs folder at `dir`. Nothing is created on disk
+     * until [`create_dir`](Self::create_dir) or [`open`](Self::open). Get one
+     * from [`DataDir::logs`](super::DataDir::logs).
      */
-    pub fn in_data_dir(data_dir: &Path) -> Self {
-        const LOGS_DIR: &str = "logs";
-        Self {
-            dir: data_dir.join(LOGS_DIR),
-        }
+    pub(super) fn new(dir: PathBuf) -> Self {
+        Self { dir }
     }
 
     /** The folder holding the log files. */
@@ -63,8 +61,11 @@ impl DeployLogStore {
         std::fs::create_dir_all(&self.dir)
     }
 
-    /** The path of a deployment's log file, whether or not it exists. */
-    pub fn path(&self, deployment_id: Uuid) -> PathBuf {
+    /**
+     * The path of a deployment's log file, whether or not it exists. Private,
+     * so the file naming scheme stays inside this module.
+     */
+    fn path(&self, deployment_id: Uuid) -> PathBuf {
         self.dir.join(format!("{deployment_id}.log"))
     }
 
@@ -137,12 +138,13 @@ pub struct DeployLogging {
 impl DeployLogging {
     /**
      * Opens the log at `path` for appending, creating it if it doesn't exist.
+     * Called through [`DeployLogStore::open`], which picks the path.
      *
      * # Errors
      *
      * Returns the I/O error if the file can't be opened or created.
      */
-    pub fn open(path: &Path) -> io::Result<Self> {
+    fn open(path: &Path) -> io::Result<Self> {
         let file = OpenOptions::new().create(true).append(true).open(path)?;
         Ok(Self { file })
     }

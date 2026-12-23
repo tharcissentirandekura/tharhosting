@@ -4,6 +4,6 @@ pub mod context;
 pub mod db;
 pub mod deploy;
 pub mod domain;
-pub mod logging;
 pub mod services;
+pub mod storage;
 pub mod tools;

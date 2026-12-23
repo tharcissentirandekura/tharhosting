@@ -9,7 +9,7 @@ use base64::prelude::BASE64_STANDARD;
 use tokio::process::Command;
 
 use super::process::{capture_stdout, stream_to_log};
-use crate::logging::DeployLogging;
+use crate::storage::DeployLogging;
 
 /**
  * Shallow-clones a single branch of `url` into `dest`, which must not exist yet.

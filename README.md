@@ -31,7 +31,7 @@ You need **Rust**, **git**, and a **running Docker daemon** on your host.
 THARHOSTING_TOKEN=change-me cargo run --release
 ```
 
-All application state is kept locally in a `data/` directory at the root of the project (`data/tharhosting.db`, `data/builds/`, `data/logs/`). This directory is git-ignored and self-contained. 
+All application state is kept locally in a `data/` directory at the root of the project (`data/tharhosting.db`, `data/checkouts/`, `data/logs/`). This directory is git-ignored and self-contained. 
 > [!TIP]
 > You can generate a token of random bytes in hexadecimal using `openssl rand -hex 32` and use that as the token env variable value.
 
@@ -43,7 +43,7 @@ Customize your instance by setting the following environment variables:
 |---|---|---|
 | `THARHOSTING_HOST` | `127.0.0.1` | The network interface the API binds to |
 | `THARHOSTING_PORT` | `8900` | The port the API listens on |
-| `THARHOSTING_DATA` | `data` | Directory where database, build directories, and logs are stored |
+| `THARHOSTING_DATA` | `data` | Directory where the database, source checkouts, and deploy logs are stored |
 | `THARHOSTING_TOKEN` | *unset* | If set, all `/api/*` requests require `Authorization: Bearer <token>` |
 | `THARHOSTING_WEBHOOK_SECRET` | *unset* | If set, incoming GitHub webhooks must be cryptographically signed with it |
 | `THARHOSTING_APP_PORT_START` | `10000` | The first port given to host-bound user containers |
@@ -110,7 +110,7 @@ curl -X POST localhost:8900/api/apps/site/deploy
 curl -X POST localhost:8900/api/apps/site/stop
 curl -X POST localhost:8900/api/apps/site/start
 
-# Destroy (completely removes container, build directory, image, & logs)
+# Destroy (completely removes container, source checkout, image, & logs)
 curl -X DELETE localhost:8900/api/apps/site
 ```
 
@@ -133,7 +133,7 @@ curl localhost:8900/api/deployments/<id>/logs
 ## Behind the Scenes: Deploy Behavior
 
 When a deployment is triggered (either manually or via webhook):
-1. **Isolated Build**: The git repository is shallow-cloned into `data/builds/<app-id>`.
+1. **Isolated Build**: The git repository is shallow-cloned into `data/checkouts/<app-id>`.
 2. **Docker Compilation**: It triggers `docker build -t tharhosting/<name>:<deploy-id>`.
 3. **No-Downtime Swap**: Only if compilation succeeds is the existing `th-<name>` container stopped and immediately replaced.
    * `Restart Policy`: All app containers run with `--restart unless-stopped`.

@@ -1,7 +1,7 @@
 /*!
  * Thin async wrappers around the external command-line tools tharhosting
  * drives: `git` and `docker`. The shared command-running helper lives in
- * [`process`]; deploy-log output goes through [`crate::logging::DeployLogging`].
+ * [`process`]; deploy-log output goes through [`crate::storage::DeployLogging`].
  */
 
 pub mod docker;

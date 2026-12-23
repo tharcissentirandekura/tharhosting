@@ -12,7 +12,7 @@ use std::process::Stdio;
 
 use tokio::process::Command;
 
-use crate::logging::DeployLogging;
+use crate::storage::DeployLogging;
 
 /**
  * Runs `cmd` and returns its trimmed stdout.

@@ -14,7 +14,7 @@ services:
       THARHOSTING_HOST: 0.0.0.0
       THARHOSTING_DATA: /etc/data
     volumes:
-      # SQLite database (tharhosting.db), build checkouts and deploy logs.
+      # SQLite database (tharhosting.db), source checkouts and deploy logs.
       # A named volume, not a bind mount: SQLite's WAL mode needs shared
       # memory that macOS bind mounts don't reliably support.
       - db-data:/etc/data
