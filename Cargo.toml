@@ -30,6 +30,7 @@ sqlx = { version = "0.9.1", features = [
     "json"
 ] }
 rsa = "0.10.0"
+thiserror = "2.0.24"
 
 [dev-dependencies]
 http-body-util = "0.1.5"

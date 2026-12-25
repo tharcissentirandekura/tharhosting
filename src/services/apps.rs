@@ -15,9 +15,9 @@ use crate::db::database::Database;
 use crate::db::errors::DbError;
 use crate::domain::app::{App, AppPatch, AppStatus};
 use crate::domain::validation::*;
-use crate::services::coordinator::{AppOperationCoordinator, OperationPermit};
+use crate::services::{AppOperationCoordinator, OperationPermit};
 use crate::storage::{DeployCheckoutStore, DeployLogStore};
-use crate::tools::docker;
+use crate::tools::DockerClient;
 
 /**
  * Input required to register an application.
@@ -50,12 +50,13 @@ pub struct AppService {
     logs: DeployLogStore,
     /** Source checkouts, deleted along with an app. */
     checkouts: DeployCheckoutStore,
+    docker: DockerClient,
 }
 
 impl AppService {
     /**
      * Creates the app service on top of the shared database, config,
-     * operation coordinator and deploy log store.
+     * operation coordinator, deploy stores and docker client.
      */
     pub fn new(
         db: Database,
@@ -63,6 +64,7 @@ impl AppService {
         coordinator: AppOperationCoordinator,
         logs: DeployLogStore,
         checkouts: DeployCheckoutStore,
+        docker: DockerClient,
     ) -> Self {
         Self {
             db,
@@ -70,6 +72,7 @@ impl AppService {
             coordinator,
             logs,
             checkouts,
+            docker,
         }
     }
 
@@ -117,11 +120,10 @@ impl AppService {
             RuntimeAction::Start => app.start()?,
             RuntimeAction::Stop => app.stop()?,
         }
-        let docker_bin = &self.config.docker_bin;
 
         let result = match action {
-            RuntimeAction::Start => docker::start(docker_bin, &app).await,
-            RuntimeAction::Stop => docker::stop(docker_bin, &app).await,
+            RuntimeAction::Start => self.docker.start(&app).await,
+            RuntimeAction::Stop => self.docker.stop(&app).await,
         };
 
         result.map_err(|e| AppError::Internal(format!("docker: {e}")))?;
@@ -214,10 +216,8 @@ impl AppService {
     pub async fn delete(&self, key: &str) -> ApiResult<()> {
         let (app, _permit) = self.acquire_app(key).await?;
 
-        let docker_bin = &self.config.docker_bin;
-
-        let _ = docker::remove_container(docker_bin, &app).await;
-        docker::remove_images(docker_bin, &app).await;
+        let _ = self.docker.remove_container(&app).await;
+        self.docker.remove_images(&app).await;
 
         self.checkouts.remove(app.id).await;
 
@@ -236,8 +236,7 @@ impl AppService {
      * Observes the application's current container state.
      */
     pub async fn container_state(&self, app: &App) -> Option<String> {
-        let docker_bin = &self.config.docker_bin;
-        docker::container_state(docker_bin, app).await
+        self.docker.container_state(app).await
     }
 
     /**

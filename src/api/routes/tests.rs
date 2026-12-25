@@ -39,7 +39,7 @@ async fn harness(token: Option<&str>, secret: Option<&str>) -> Harness {
     let db = Database::open(&DataDir::new(config.data_dir.clone()).database_path())
         .await
         .unwrap();
-    let state = AppContext::new(config, db);
+    let state = AppContext::new(config, db, None);
     // Deploys only queue jobs; like `main`, start a worker to run them.
     let worker = state.job_worker();
     tokio::spawn(async move { worker.run().await });
@@ -140,7 +140,11 @@ async fn failed_clone_marks_deploy_and_app_failed() {
 
     let done = wait_for_deploy(&h, &id).await;
     assert_eq!(done["status"], "failed");
-    assert!(done["error"].as_str().unwrap().contains("git clone"));
+    let error = done["error"].as_str().unwrap();
+    assert!(
+        error.contains("failed to clone repo: git failed"),
+        "{error}"
+    );
 
     let (_, app) = call(&h, "GET", "/api/apps/site", None, &[]).await;
     assert_eq!(app["status"], "failed");

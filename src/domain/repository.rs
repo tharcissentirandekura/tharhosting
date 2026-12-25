@@ -40,6 +40,28 @@ pub fn normalize_repo_url(url: &str) -> String {
     path.strip_suffix(".git").unwrap_or(path).to_string()
 }
 
+/**
+ * Removes the login part of `url` (`user:password@` or `token@`) everywhere it
+ * appears in `text`, so the text is safe to log. Pass the URL as both
+ * arguments to clean the URL itself.
+ *
+ * # Examples
+ *
+ * `https://token@github.com/me/blog` becomes `https://github.com/me/blog`.
+ */
+pub fn redact_credentials(text: &str, url: &str) -> String {
+    let login = url
+        .split_once("://")
+        .and_then(|(_, rest)| rest.split('/').next())
+        .and_then(|host| host.rsplit_once('@'))
+        .map(|(login, _)| login);
+
+    match login {
+        Some(login) => text.replace(&format!("{login}@"), ""),
+        None => text.to_string(),
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -56,5 +78,18 @@ mod tests {
         ] {
             assert_eq!(normalize_repo_url(u), want, "{u}");
         }
+    }
+
+    #[test]
+    fn credentials_are_removed_from_text() {
+        let url = "https://s3cret@github.com/thar/site";
+        assert_eq!(redact_credentials(url, url), "https://github.com/thar/site");
+        assert_eq!(
+            redact_credentials("no Password for 'https://s3cret@github.com'", url),
+            "no Password for 'https://github.com'"
+        );
+
+        let plain = "https://github.com/thar/site";
+        assert_eq!(redact_credentials(plain, plain), plain);
     }
 }

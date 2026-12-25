@@ -1,7 +1,7 @@
 /*!
- * Deployment service: accepts deployments, and looks up their status,
- * history and logs. Accepting a deployment only queues it; the background
- * `JobWorker` runs it with the `Deployer`.
+ * Deployment service: the API's side of deployments. It queues new ones and
+ * looks up their status, history and logs. It never runs a deployment: the
+ * background `JobWorker` does that, and saves the result.
  */
 
 use uuid::Uuid;
@@ -13,7 +13,7 @@ use crate::services::AppOperationCoordinator;
 use crate::storage::DeployLogStore;
 
 /**
- * Manages the application deployment lifecycle
+ * Queues deployments and reads back what happened to them.
  */
 #[derive(Clone)]
 pub struct DeploymentService {
@@ -34,7 +34,8 @@ pub struct DeploymentLogChunk {
 
 impl DeploymentService {
     /**
-     * Creates a deployment service with no active deployments.
+     * Creates the service. `operations` must be the same coordinator the
+     * worker uses, or the per-app lock protects nothing.
      */
     pub fn new(db: Database, operations: AppOperationCoordinator, logs: DeployLogStore) -> Self {
         Self {
@@ -45,16 +46,17 @@ impl DeploymentService {
     }
 
     /**
-     * Records a deployment and queues the job that runs it.
+     * Records a deployment and queues the job that runs it, then returns
+     * without waiting for the deploy.
      *
-     * The application is marked as deploying immediately. The background
-     * worker picks the job up and runs the deploy.
-     * Only one operation per application is allowed at a time.
+     * The application is marked as deploying immediately. Deployments of the
+     * same application can queue up; the worker runs them in order.
      *
      * # Errors
      *
-     * Returns an error if the application does not exist,
-     * another operation is in progress, or persistence fails.
+     * Returns an error if the application does not exist, another operation
+     * is in progress on it (such as a deploy that is already running), or
+     * persistence fails.
      */
     pub async fn deploy(&self, app_id: Uuid, trigger: Trigger) -> Result<Deployment, AppError> {
         // Held only while recording, so a concurrent delete can't interleave

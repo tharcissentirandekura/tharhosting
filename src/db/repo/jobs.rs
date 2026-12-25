@@ -107,17 +107,23 @@ impl JobRepository {
         Ok(result.rows_affected() == 1)
     }
 
-    /// Marks a running job as finished.
-    ///
-    /// Returns `false` if the job doesn't exist or isn't running.
-    pub async fn mark_finished(&self, job_id: Uuid) -> Result<bool, sqlx::Error> {
+    /**
+     * Marks a running job as finished inside the caller's transaction, so it
+     * is saved together with the deployment's result.
+     *
+     * Returns `false` if the job doesn't exist or isn't running.
+     */
+    pub(in crate::db) async fn mark_finished_in(
+        conn: &mut SqliteConnection,
+        job_id: Uuid,
+    ) -> Result<bool, sqlx::Error> {
         let result = sqlx::query(
             "UPDATE jobs SET status = 'finished', finished_at = ?
              WHERE id = ? AND status = 'running'",
         )
         .bind(Utc::now())
         .bind(job_id)
-        .execute(&self.pool)
+        .execute(conn)
         .await?;
 
         Ok(result.rows_affected() == 1)
@@ -127,6 +133,19 @@ impl JobRepository {
     ///
     /// Returns `false` if the job doesn't exist or isn't claimed or running.
     pub async fn mark_failed(&self, job_id: Uuid, error: &str) -> Result<bool, sqlx::Error> {
+        let mut conn = self.pool.acquire().await?;
+        Self::mark_failed_in(&mut conn, job_id, error).await
+    }
+
+    /**
+     * Like `mark_failed`, but inside the caller's transaction, so it is saved
+     * together with the deployment's result.
+     */
+    pub(in crate::db) async fn mark_failed_in(
+        conn: &mut SqliteConnection,
+        job_id: Uuid,
+        error: &str,
+    ) -> Result<bool, sqlx::Error> {
         let result = sqlx::query(
             "UPDATE jobs SET status = 'failed', error = ?, finished_at = ?
              WHERE id = ? AND status IN ('claimed', 'running')",
@@ -134,7 +153,7 @@ impl JobRepository {
         .bind(error)
         .bind(Utc::now())
         .bind(job_id)
-        .execute(&self.pool)
+        .execute(conn)
         .await?;
 
         Ok(result.rows_affected() == 1)
