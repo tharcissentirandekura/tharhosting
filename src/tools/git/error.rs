@@ -2,6 +2,9 @@
  * Why a git command failed, and what the user can do about it.
  */
 
+/**
+ * Why a git command failed.
+ */
 #[derive(Debug, thiserror::Error)]
 pub enum GitError {
     #[error("tharhosting can't access this repository")]
