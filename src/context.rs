@@ -6,7 +6,9 @@ use std::sync::Arc;
 
 use crate::config::Config;
 use crate::db::Database;
-use crate::services::{AppOperationCoordinator, AppService, Deployer, DeploymentService};
+use crate::services::{
+    AppOperationCoordinator, AppService, Deployer, DeploymentService, JobService,
+};
 use crate::storage::{DataDir, DeployLogStore};
 use crate::tools::{DockerClient, GitClient, GithubApp};
 use crate::worker::JobWorker;
@@ -19,6 +21,7 @@ pub struct AppContext {
     pub apps: AppService,
     pub config: Arc<Config>,
     pub deployments: DeploymentService,
+    pub jobs: JobService,
     db: Database,
     logs: DeployLogStore,
     /** Shared with the services, so the worker and API never touch one app at once. */
@@ -55,6 +58,7 @@ impl AppContext {
             apps,
             config,
             deployments,
+            jobs: JobService::new(db.clone()),
             db,
             logs: data.logs(),
             coordinator,

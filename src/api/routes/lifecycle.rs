@@ -6,8 +6,8 @@ use axum::Json;
 use axum::extract::{Path, State};
 use axum::http::StatusCode;
 
+use super::super::dto::{AppView, app_view};
 use super::super::error::ApiResult;
-use super::super::responses::{AppView, app_view};
 use crate::context::AppContext;
 use crate::db::model::{Deployment, Trigger};
 

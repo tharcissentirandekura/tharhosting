@@ -14,7 +14,8 @@ use crate::domain::app::{App, AppStatus};
 /**
  * Database representation of an app lifecycle status.
  */
-#[derive(Debug, Clone, Copy, PartialEq, Eq, sqlx::Type)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, sqlx::Type)]
+#[serde(rename_all = "snake_case")]
 #[sqlx(rename_all = "snake_case")]
 pub enum DbAppStatus {
     /** Registered, never deployed. */

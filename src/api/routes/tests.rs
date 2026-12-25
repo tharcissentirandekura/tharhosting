@@ -157,6 +157,66 @@ async fn failed_clone_marks_deploy_and_app_failed() {
 }
 
 #[tokio::test]
+async fn jobs_can_be_listed_and_read() {
+    let h = harness(None, None).await;
+    call(&h, "POST", "/api/apps", Some(new_app("site")), &[]).await;
+    let (_, dep) = call(&h, "POST", "/api/apps/site/deploy", None, &[]).await;
+    wait_for_deploy(&h, dep["id"].as_str().unwrap()).await;
+
+    let (s, jobs) = call(&h, "GET", "/api/jobs", None, &[]).await;
+    assert_eq!(s, StatusCode::OK);
+    assert_eq!(jobs.as_array().unwrap().len(), 1);
+    let job = &jobs[0];
+    assert_eq!(job["deployment_id"], dep["id"]);
+    assert_eq!(job["status"], "failed");
+    assert_eq!(job["previous_status"], "created");
+    assert_eq!(job["attempts"], 1);
+
+    let uri = format!("/api/jobs/{}", job["id"].as_str().unwrap());
+    let (s, one) = call(&h, "GET", &uri, None, &[]).await;
+    assert_eq!(s, StatusCode::OK);
+    assert_eq!(&one, job);
+
+    let (_, failed) = call(&h, "GET", "/api/jobs?status=failed", None, &[]).await;
+    assert_eq!(failed.as_array().unwrap().len(), 1);
+    let (_, queued) = call(&h, "GET", "/api/jobs?status=queued", None, &[]).await;
+    assert!(queued.as_array().unwrap().is_empty());
+
+    let (s, _) = call(&h, "GET", "/api/jobs?status=nope", None, &[]).await;
+    assert_eq!(s, StatusCode::BAD_REQUEST);
+    for id in ["not-an-id", "00000000-0000-0000-0000-000000000000"] {
+        let (s, _) = call(&h, "GET", &format!("/api/jobs/{id}"), None, &[]).await;
+        assert_eq!(s, StatusCode::NOT_FOUND, "{id}");
+    }
+}
+
+#[tokio::test]
+async fn an_apps_jobs_leave_out_other_apps() {
+    let h = harness(None, None).await;
+    for name in ["site", "blog"] {
+        call(&h, "POST", "/api/apps", Some(new_app(name)), &[]).await;
+        let uri = format!("/api/apps/{name}/deploy");
+        let (_, dep) = call(&h, "POST", &uri, None, &[]).await;
+        wait_for_deploy(&h, dep["id"].as_str().unwrap()).await;
+
+        let (s, jobs) = call(&h, "GET", &format!("/api/apps/{name}/jobs"), None, &[]).await;
+        assert_eq!(s, StatusCode::OK);
+        assert_eq!(jobs.as_array().unwrap().len(), 1, "{name}");
+        assert_eq!(jobs[0]["deployment_id"], dep["id"]);
+    }
+
+    let (_, all) = call(&h, "GET", "/api/jobs", None, &[]).await;
+    assert_eq!(all.as_array().unwrap().len(), 2);
+
+    // Both filters apply together.
+    let (_, queued) = call(&h, "GET", "/api/apps/site/jobs?status=queued", None, &[]).await;
+    assert!(queued.as_array().unwrap().is_empty());
+
+    let (s, _) = call(&h, "GET", "/api/apps/nope/jobs", None, &[]).await;
+    assert_eq!(s, StatusCode::NOT_FOUND);
+}
+
+#[tokio::test]
 async fn token_is_required_when_configured() {
     let h = harness(Some("s3cret"), None).await;
     let (s, _) = call(&h, "GET", "/api/apps", None, &[]).await;

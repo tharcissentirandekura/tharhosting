@@ -8,9 +8,8 @@ use axum::http::StatusCode;
 use axum::response::IntoResponse;
 use serde_json::json;
 
+use super::super::dto::{AppView, CreateAppRequest, UpdateAppRequest, app_view};
 use super::super::error::ApiResult;
-use super::super::requests::*;
-use super::super::responses::{AppView, app_view};
 use crate::context::AppContext;
 use crate::db::model::Trigger;
 use crate::domain::app::AppPatch;

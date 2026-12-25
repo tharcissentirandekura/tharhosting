@@ -124,6 +124,15 @@ curl localhost:8900/api/deployments/<id>
 
 # Fetch / tail build and run logs (returns plain text)
 curl localhost:8900/api/deployments/<id>/logs
+
+# See the deploy queue: recent jobs, newest first (?status=queued to filter)
+curl localhost:8900/api/jobs
+
+# Only one app's jobs
+curl localhost:8900/api/apps/site/jobs
+
+# View one job by ID
+curl localhost:8900/api/jobs/<id>
 ```
 
 > **Log Streaming Tip**: The logs endpoint responds with `X-Log-Offset` (use this in `?offset=N` to tail new output) and `X-Deploy-Done: true|false` to easily poll progress until the build is complete.

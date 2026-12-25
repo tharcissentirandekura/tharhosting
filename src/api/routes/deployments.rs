@@ -9,8 +9,8 @@ use axum::http::header;
 use axum::response::IntoResponse;
 use uuid::Uuid;
 
+use super::super::dto::LogQuery;
 use super::super::error::{ApiResult, AppError};
-use super::super::requests::LogQuery;
 use crate::context::AppContext;
 use crate::db::model::Deployment;
 

@@ -11,8 +11,8 @@ use hmac::{Hmac, KeyInit, Mac};
 use serde_json::{Value, json};
 use sha2::Sha256;
 
+use super::dto::GithubPush;
 use super::error::{ApiResult, AppError};
-use super::requests::GithubPush;
 use crate::context::AppContext;
 use crate::db::model::Trigger;
 use crate::domain::app::App;
