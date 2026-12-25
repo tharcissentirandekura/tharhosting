@@ -6,18 +6,27 @@ use uuid::Uuid;
 use crate::db::model::DbAppStatus;
 use crate::domain::app::AppStatus;
 
+/**
+ * Where a job is in the queue.
+ */
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, sqlx::Type)]
 #[serde(rename_all = "lowercase")]
 #[sqlx(rename_all = "lowercase")]
 pub enum JobStatus {
+    /** Waiting for a worker. */
     Queued,
+    /** Taken by a worker, which may still be waiting for the app to be free. */
     Claimed,
     Running,
     Failed,
     Finished,
+    /** Not used at the moment: nothing sets it. */
     Stale,
 }
 
+/**
+ * A queued request to run one deployment, and how far it has got.
+ */
 #[derive(Debug, Serialize, sqlx::FromRow)]
 pub struct Job {
     pub id: Uuid,
@@ -34,6 +43,9 @@ pub struct Job {
     pub finished_at: Option<DateTime<Utc>>,
 }
 
+/**
+ * Repository for jobs. Get one from [`Database::jobs`](crate::db::database::Database::jobs).
+ */
 #[derive(Clone)]
 pub struct JobRepository {
     pool: SqlitePool,
@@ -154,6 +166,26 @@ impl JobRepository {
         .await?;
 
         Ok(result.rows_affected() == 1)
+    }
+
+    /**
+     * Updates `previous_status` on the app's queued jobs, inside the caller's
+     * transaction. Returns `false` if the app has none.
+     */
+    pub(in crate::db) async fn set_previous_status_in(
+        conn: &mut SqliteConnection,
+        app_id: Uuid,
+        status: AppStatus,
+    ) -> Result<bool, sqlx::Error> {
+        let result = sqlx::query(
+            "UPDATE jobs SET previous_status = ? WHERE app_id = ? AND status = 'queued'",
+        )
+        .bind(DbAppStatus::from(status))
+        .bind(app_id)
+        .execute(conn)
+        .await?;
+
+        Ok(result.rows_affected() > 0)
     }
 
     /// Marks a claimed or running job as failed and saves the reason.

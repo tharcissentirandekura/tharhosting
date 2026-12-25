@@ -12,6 +12,10 @@ use crate::domain::repository::redact_credentials;
 use crate::storage::{DeployCheckoutStore, DeployLogging, resolve_inside};
 use crate::tools::{DockerClient, DockerError, GitClient, GitError};
 
+/**
+ * Turns an app's repository into a running container. It doesn't use the
+ * database: the worker calls it and saves the result.
+ */
 #[derive(Clone)]
 pub struct Deployer {
     git: GitClient,
@@ -25,7 +29,7 @@ pub struct Deployer {
 pub struct Release {
     /** The deployed commit SHA, if it could be read from the checkout. */
     pub commit: Option<String>,
-    /** The image tag now running, e.g. `th-myapp:0123456789ab`. */
+    /** The image tag now running, e.g. `tharhosting/myapp:0123456789ab`. */
     pub image: String,
 }
 

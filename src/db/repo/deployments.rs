@@ -8,7 +8,7 @@
  */
 
 use chrono::Utc;
-use sqlx::SqlitePool;
+use sqlx::{SqliteConnection, SqlitePool};
 use uuid::Uuid;
 
 use super::{Job, JobRepository};
@@ -152,8 +152,9 @@ impl<'a> DeploymentRepo<'a> {
             .bind(job.deployment_id)
             .execute(&mut *tx)
             .await?;
+        let app_status = Self::pass_on_status(&mut tx, job.app_id, AppStatus::Running).await?;
         sqlx::query(APP)
-            .bind(DbAppStatus::from(AppStatus::Running))
+            .bind(DbAppStatus::from(app_status))
             .bind(job.deployment_id)
             .bind(now)
             .bind(job.app_id)
@@ -191,6 +192,7 @@ impl<'a> DeploymentRepo<'a> {
             .bind(job.deployment_id)
             .execute(&mut *tx)
             .await?;
+        let app_status = Self::pass_on_status(&mut tx, job.app_id, app_status).await?;
         sqlx::query(APP)
             .bind(DbAppStatus::from(app_status))
             .bind(now)
@@ -199,6 +201,26 @@ impl<'a> DeploymentRepo<'a> {
             .await?;
         tx.commit().await?;
         Ok(true)
+    }
+
+    /**
+     * Tells the app's waiting deploys that the one before them left the app in
+     * `status`, so they can restore it if they fail early. They were queued
+     * while the app was deploying, so they couldn't know it then.
+     *
+     * Returns the status to save on the app: still deploying if another deploy
+     * is waiting, otherwise `status`.
+     */
+    async fn pass_on_status(
+        conn: &mut SqliteConnection,
+        app_id: Uuid,
+        status: AppStatus,
+    ) -> Result<AppStatus, sqlx::Error> {
+        if JobRepository::set_previous_status_in(conn, app_id, status).await? {
+            Ok(AppStatus::Deploying)
+        } else {
+            Ok(status)
+        }
     }
 
     /**
@@ -370,5 +392,39 @@ mod tests {
             .await;
         assert!(saved.is_err());
         assert_eq!(statuses(&pool, &job).await, before);
+    }
+
+    /**
+     * Two deploys queued back to back: the second must learn how the first
+     * ended, or it can't restore the app if it fails early.
+     */
+    #[sqlx::test(migrations = "src/db/migrations")]
+    async fn a_waiting_deploy_learns_how_the_one_before_it_ended(pool: SqlitePool) {
+        let first = building_job(&pool).await;
+        let deployments = DeploymentRepo::new(&pool);
+        let jobs = JobRepository::new(pool.clone());
+
+        // Queued while the app is deploying, so that's the status it saves.
+        let second = Deployment::new(first.app_id, Trigger::Manual);
+        let begun = deployments.begin(&second, AppStatus::Deploying);
+        assert!(begun.await.unwrap());
+
+        let saved = deployments.mark_succeeded(&first, None, "site:1".into());
+        assert!(saved.await.unwrap());
+
+        // Still deploying, because the second deploy hasn't run yet.
+        let app = AppRepo::new(&pool).get(first.app_id).await;
+        assert_eq!(app.unwrap().unwrap().status, AppStatus::Deploying);
+
+        let job = jobs.claim_next_job().await.unwrap().unwrap();
+        assert_eq!(job.deployment_id, second.id);
+        assert_eq!(AppStatus::from(job.previous_status), AppStatus::Running);
+
+        // Nothing is waiting any more, so the app gets the real result.
+        assert!(jobs.mark_running(job.id).await.unwrap());
+        let saved = deployments.mark_failed(&job, "build failed", job.previous_status.into());
+        assert!(saved.await.unwrap());
+        let app = AppRepo::new(&pool).get(first.app_id).await;
+        assert_eq!(app.unwrap().unwrap().status, AppStatus::Running);
     }
 }
