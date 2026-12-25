@@ -6,6 +6,6 @@ pub mod deployer;
 pub mod deployments;
 
 pub use apps::AppService;
-pub use coordinator::AppOperationCoordinator;
-pub use deployer::Deployer;
+pub use coordinator::{AppOperationCoordinator, OperationPermit};
+pub use deployer::{DeployFailure, Deployer, Release};
 pub use deployments::DeploymentService;

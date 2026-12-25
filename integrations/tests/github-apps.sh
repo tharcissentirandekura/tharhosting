@@ -56,7 +56,7 @@ curl -L -X PATCH \
   -H "Authorization: Bearer ${install_token}" \
   -H "Accept: application/vnd.github+json" \
   -H "Content-Type: application/json"\
-  https://api.github.com/repos/tharcissentirandekura/hello-tharhosting \
+  https://api.github.com/repos/tharcissentirandekura/ziganya \
   -d '{
       "homepage":"testing.tharhosting.app"
   }'

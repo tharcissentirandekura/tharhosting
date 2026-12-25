@@ -7,8 +7,8 @@ use std::sync::Arc;
 use crate::config::Config;
 use crate::db::Database;
 use crate::services::{AppOperationCoordinator, AppService, Deployer, DeploymentService};
-use crate::storage::DataDir;
-use crate::tools::GithubApp;
+use crate::storage::{DataDir, DeployLogStore};
+use crate::tools::{DockerClient, GitClient, GithubApp};
 use crate::worker::JobWorker;
 
 /**
@@ -20,6 +20,7 @@ pub struct AppContext {
     pub config: Arc<Config>,
     pub deployments: DeploymentService,
     db: Database,
+    logs: DeployLogStore,
     /** Shared with the services, so the worker and API never touch one app at once. */
     coordinator: AppOperationCoordinator,
     /** Runs deployments; only the background worker uses it. */
@@ -28,12 +29,15 @@ pub struct AppContext {
 
 impl AppContext {
     /**
-     * Initializes shared application dependencies.
+     * Initializes shared application dependencies. Without `github`, only
+     * repositories that need no login can be deployed.
      */
-    pub fn new(config: Config, db: Database) -> Self {
+    pub fn new(config: Config, db: Database, github: Option<GithubApp>) -> Self {
         let config = Arc::new(config);
         let coordinator = AppOperationCoordinator::new();
         let data = DataDir::new(config.data_dir.clone());
+        let git = GitClient::new(config.git_bin.clone(), github.map(Arc::new));
+        let docker = DockerClient::new(config.docker_bin.clone(), config.app_bind.clone());
 
         let apps = AppService::new(
             db.clone(),
@@ -41,14 +45,10 @@ impl AppContext {
             coordinator.clone(),
             data.logs(),
             data.checkouts(),
+            docker.clone(),
         );
 
-        let deployer = Deployer::new(
-            db.clone(),
-            Arc::clone(&config),
-            data.logs(),
-            data.checkouts(),
-        );
+        let deployer = Deployer::new(git, docker, data.checkouts());
         let deployments = DeploymentService::new(db.clone(), coordinator.clone(), data.logs());
 
         Self {
@@ -56,26 +56,21 @@ impl AppContext {
             config,
             deployments,
             db,
+            logs: data.logs(),
             coordinator,
             deployer,
         }
     }
 
     /**
-     * Configures GitHub App authentication.
-     */
-    pub fn with_github(mut self, github: Option<GithubApp>) -> Self {
-        self.deployer = self.deployer.with_github(github);
-        self
-    }
-
-    /**
      * Builds the background job worker. It shares this context's coordinator
-     * and deployer, so call it after `with_github`.
+     * and deployer.
      */
     pub fn job_worker(&self) -> JobWorker {
         JobWorker::new(
-            self.db.jobs(),
+            self.db.clone(),
+            Arc::clone(&self.config),
+            self.logs.clone(),
             self.deployer.clone(),
             self.coordinator.clone(),
         )

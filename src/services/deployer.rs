@@ -1,52 +1,45 @@
 /*!
- * The objective of this file is running the dploy steps
- * clone repo -> build -> containerize with docker -> publish
- *
- * The code should be the same as that in deployment service
+ * Runs the steps of a deployment: clones the repository, builds the image,
+ * and replaces the running container. Saving the result is up to the caller.
  */
-use std::sync::Arc;
+use std::fmt::Display;
 
 use chrono::Utc;
 use uuid::Uuid;
 
-use crate::config::Config;
-use crate::db::database::Database;
-use crate::domain::app::AppStatus;
-use crate::domain::repository::normalize_repo_url;
-use crate::storage::{DeployCheckoutStore, DeployLogStore, DeployLogging, resolve_inside};
-use crate::tools::github_app::GithubApp;
-use crate::tools::{docker, git};
+use crate::domain::app::App;
+use crate::domain::repository::redact_credentials;
+use crate::storage::{DeployCheckoutStore, DeployLogging, resolve_inside};
+use crate::tools::{DockerClient, DockerError, GitClient, GitError};
 
 #[derive(Clone)]
 pub struct Deployer {
-    db: Database,
-    config: Arc<Config>,
-    logs: DeployLogStore,
+    git: GitClient,
+    docker: DockerClient,
     checkouts: DeployCheckoutStore,
-    github: Option<Arc<GithubApp>>,
 }
 
 /**
  * What a successful deployment produced.
  */
-struct Release {
+pub struct Release {
     /** The deployed commit SHA, if it could be read from the checkout. */
-    commit: Option<String>,
+    pub commit: Option<String>,
     /** The image tag now running, e.g. `th-myapp:0123456789ab`. */
-    image: String,
+    pub image: String,
 }
 
 /**
  * Why a deployment failed, and whether the previous container was affected.
  */
-struct DeployFailure {
-    message: String,
+pub struct DeployFailure {
+    pub message: String,
 
     /**
      * Whether replacing the previous container was attempted. If not, the
      * previous version is still serving and the app keeps its old status.
      */
-    container_replaced: bool,
+    pub container_replaced: bool,
 }
 
 /**
@@ -62,119 +55,44 @@ impl From<String> for DeployFailure {
     }
 }
 
-impl Deployer {
-    pub fn new(
-        db: Database,
-        config: Arc<Config>,
-        logs: DeployLogStore,
-        checkouts: DeployCheckoutStore,
-    ) -> Self {
+/**
+ * Git only runs before container replacement, so the previous
+ * version is still serving when it fails.
+ */
+impl From<GitError> for DeployFailure {
+    fn from(error: GitError) -> Self {
+        with_hint(&error, error.hint()).into()
+    }
+}
+
+impl DeployFailure {
+    /**
+     * A docker failure. There is no `From<DockerError>`, because each step has
+     * to say whether replacing the container had been attempted.
+     */
+    fn from_docker(error: DockerError, container_replaced: bool) -> Self {
         Self {
-            db,
-            config,
-            logs,
+            message: with_hint(&error, error.hint()),
+            container_replaced,
+        }
+    }
+}
+
+/** An error message followed by what the user can do about it, if anything. */
+fn with_hint(error: &impl Display, hint: Option<&str>) -> String {
+    match hint {
+        Some(hint) => format!("{error}. {hint}"),
+        None => error.to_string(),
+    }
+}
+
+impl Deployer {
+    pub fn new(git: GitClient, docker: DockerClient, checkouts: DeployCheckoutStore) -> Self {
+        Self {
+            git,
+            docker,
             checkouts,
-            github: None,
         }
-    }
-
-    /**
-     * Configures optional GitHub App authentication for deployer
-     */
-    pub fn with_github(mut self, github: Option<GithubApp>) -> Self {
-        self.github = github.map(Arc::new);
-        self
-    }
-
-    /**
-     * Runs a deployment to completion and persists its outcome.
-     *
-     * On success, the deployment is marked as succeeded.
-     * On failure, the previous application status is restored
-     * when the running container has not been replaced.
-     *
-     * If the deploy log can't be opened, the deployment fails before any step
-     * runs: a deploy whose output nobody can read is impossible to debug.
-     *
-     * Nothing runs, and nothing is saved, unless the deployment is still
-     * queued: one that already succeeded or failed is left as it is.
-     *
-     * # Errors
-     *
-     * Returns the failure message if the deployment failed, wasn't queued, or
-     * its outcome could not be saved. The message is for the caller's own
-     * bookkeeping, such as a job record.
-     */
-    pub async fn run(
-        &self,
-        app_id: Uuid,
-        deployment_id: Uuid,
-        previous_status: AppStatus,
-    ) -> Result<(), String> {
-        match self.db.deployments().mark_building(deployment_id).await {
-            Ok(true) => {}
-            Ok(false) => {
-                log::warn!("deployment {deployment_id} is no longer queued; not running it");
-                return Err("deployment is no longer queued".to_string());
-            }
-            Err(e) => {
-                log::error!("could not mark deployment {deployment_id} as building: {e}");
-                return Err(format!("could not mark deployment as building: {e}"));
-            }
-        }
-
-        let result = match self.logs.open(deployment_id) {
-            Ok(log) => {
-                let result = self.run_steps(app_id, deployment_id, &log).await;
-                match &result {
-                    Ok(_) => log.write_line("==> deploy succeeded"),
-                    Err(failure) => {
-                        log.write_line(&format!("==> deploy failed: {}", failure.message))
-                    }
-                }
-                result
-            }
-            Err(e) => Err(format!("cannot open deploy log: {e}").into()),
-        };
-
-        let (persisted, outcome) = match result {
-            Ok(release) => {
-                log::info!("deployment {deployment_id} succeeded");
-
-                let persisted = self
-                    .db
-                    .deployments()
-                    .mark_succeeded(deployment_id, app_id, release.commit, release.image)
-                    .await;
-
-                (persisted, Ok(()))
-            }
-
-            Err(failure) => {
-                log::warn!("deployment {deployment_id} failed: {}", failure.message);
-
-                let app_status = match (failure.container_replaced, previous_status) {
-                    (false, AppStatus::Running | AppStatus::Stopped) => previous_status,
-
-                    _ => AppStatus::Failed,
-                };
-
-                let persisted = self
-                    .db
-                    .deployments()
-                    .mark_failed(deployment_id, app_id, &failure.message, app_status)
-                    .await;
-
-                (persisted, Err(failure.message))
-            }
-        };
-
-        if let Err(e) = persisted {
-            log::error!("could not persist result of deployment {deployment_id}: {e}");
-            return Err(format!("could not save deployment result: {e}"));
-        }
-
-        outcome
     }
 
     /**
@@ -188,59 +106,28 @@ impl Deployer {
      * Returns a deployment failure describing the first
      * unsuccessful step.
      */
-    async fn run_steps(
+    pub async fn run(
         &self,
-        app_id: Uuid,
+        app: &App,
         deployment_id: Uuid,
         log: &DeployLogging,
     ) -> Result<Release, DeployFailure> {
-        let config = &self.config;
-
-        let app = self
-            .db
-            .apps()
-            .get(app_id)
-            .await
-            .map_err(|e| e.to_string())?
-            .ok_or_else(|| "app was deleted".to_string())?;
-
         log.write_line(&format!(
             "==> deploying {} from {} ({}) at {}",
             app.name,
-            app.repo_url,
+            redact_credentials(&app.repo_url, &app.repo_url),
             app.branch,
             Utc::now().to_rfc3339()
         ));
 
         let checkout_dir = self.checkouts.prepare(app.id).await?;
 
-        let token = match &self.github {
-            Some(github) => github.token_for_repo(&app.repo_url).await?,
-            None => None,
-        };
+        log.write_line("==> getting the code from github");
 
-        // Authentication requires an HTTPS repository URL.
-        let clone_url = match &token {
-            Some(_) => {
-                log.write_line("==> authenticating as the GitHub App");
-
-                format!("https://{}.git", normalize_repo_url(&app.repo_url))
-            }
-
-            None => app.repo_url.clone(),
-        };
-
-        git::clone(
-            &config.git_bin,
-            &clone_url,
-            &app.branch,
-            &checkout_dir,
-            log,
-            token.as_deref(),
-        )
-        .await?;
-
-        let commit = git::head_commit(&config.git_bin, &checkout_dir).await.ok();
+        let commit = self
+            .git
+            .fetch(&app.repo_url, &app.branch, &checkout_dir)
+            .await?;
 
         if let Some(commit) = &commit {
             log.write_line(&format!("==> commit {commit}"));
@@ -255,21 +142,17 @@ impl Deployer {
         let tag = &deployment_id.simple().to_string()[..12];
         let image = format!("{}:{tag}", app.image_repo());
 
-        docker::build(&config.docker_bin, &app, &image, &checkout_dir, log).await?;
+        self.docker
+            .build(app, &image, &checkout_dir, log)
+            .await
+            .map_err(|e| DeployFailure::from_docker(e, false))?;
 
         log.write_line("==> starting container");
 
-        docker::replace_container(&config.docker_bin, &app, &image, &config.app_bind, log)
+        self.docker
+            .replace_container(app, &image, log)
             .await
-            .map_err(|message| DeployFailure {
-                message,
-                container_replaced: true,
-            })?;
-
-        log.write_line(&format!(
-            "==> live at http://{}:{}",
-            config.public_host, app.host_port
-        ));
+            .map_err(|e| DeployFailure::from_docker(e, true))?;
 
         Ok(Release { commit, image })
     }

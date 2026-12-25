@@ -1,17 +1,17 @@
 /*!
  * Every SQL statement that reads or writes the `deployments` table, including
- * the steps that update the owning app alongside it.
+ * the steps that update the owning app and job alongside it.
  *
  * Methods are named in deploy terms rather than after SQL: `begin` records a
  * new deployment, and `mark_<status>` moves it to that [`DeploymentStatus`].
- * Each keeps the deployment and app rows consistent inside one transaction.
+ * Each keeps the rows it changes consistent inside one transaction.
  */
 
 use chrono::Utc;
 use sqlx::SqlitePool;
 use uuid::Uuid;
 
-use super::JobRepository;
+use super::{Job, JobRepository};
 use crate::db::errors::DbError;
 use crate::db::model::{DbAppStatus, Deployment, DeploymentStatus};
 use crate::domain::app::AppStatus;
@@ -123,14 +123,17 @@ impl<'a> DeploymentRepo<'a> {
         Ok(result.rows_affected() == 1)
     }
 
-    /** Records success and makes this the app's running deployment. */
+    /**
+     * Records that the deployment `job` ran has succeeded: finishes the job
+     * and makes this the app's running deployment, in one transaction.
+     * Returns `false`, changing nothing, if the job isn't running.
+     */
     pub async fn mark_succeeded(
         &self,
-        id: Uuid,
-        app_id: Uuid,
+        job: &Job,
         commit: Option<String>,
         image: String,
-    ) -> Result<(), DbError> {
+    ) -> Result<bool, DbError> {
         const DEP: &str = "UPDATE deployments
             SET status = ?, \"commit\" = ?, image = ?, finished_at = ? WHERE id = ?";
         const APP: &str = "UPDATE apps
@@ -138,57 +141,64 @@ impl<'a> DeploymentRepo<'a> {
 
         let now = Utc::now();
         let mut tx = self.pool.begin().await?;
+        if !JobRepository::mark_finished_in(&mut tx, job.id).await? {
+            return Ok(false); // dropping `tx` rolls back
+        }
         sqlx::query(DEP)
             .bind(DeploymentStatus::Succeeded)
             .bind(commit)
             .bind(image)
             .bind(now)
-            .bind(id)
+            .bind(job.deployment_id)
             .execute(&mut *tx)
             .await?;
         sqlx::query(APP)
             .bind(DbAppStatus::from(AppStatus::Running))
-            .bind(id)
+            .bind(job.deployment_id)
             .bind(now)
-            .bind(app_id)
+            .bind(job.app_id)
             .execute(&mut *tx)
             .await?;
         tx.commit().await?;
-        Ok(())
+        Ok(true)
     }
 
     /**
-     * Records failure. `app_status` is decided by the deploy code (the
-     * previous version may still be serving); this only stores it.
+     * Records that the deployment `job` ran has failed, along with the job
+     * and the app, in one transaction. `app_status` is decided by the worker
+     * (the previous version may still be serving); this only stores it.
+     * Returns `false`, changing nothing, if the job isn't running.
      */
     pub async fn mark_failed(
         &self,
-        id: Uuid,
-        app_id: Uuid,
+        job: &Job,
         error: &str,
         app_status: AppStatus,
-    ) -> Result<(), DbError> {
+    ) -> Result<bool, DbError> {
         const DEP: &str = "UPDATE deployments
             SET status = ?, error = ?, finished_at = ? WHERE id = ?";
         const APP: &str = "UPDATE apps SET status = ?, updated_at = ? WHERE id = ?";
 
         let now = Utc::now();
         let mut tx = self.pool.begin().await?;
+        if !JobRepository::mark_failed_in(&mut tx, job.id, error).await? {
+            return Ok(false); // dropping `tx` rolls back
+        }
         sqlx::query(DEP)
             .bind(DeploymentStatus::Failed)
             .bind(error)
             .bind(now)
-            .bind(id)
+            .bind(job.deployment_id)
             .execute(&mut *tx)
             .await?;
         sqlx::query(APP)
             .bind(DbAppStatus::from(app_status))
             .bind(now)
-            .bind(app_id)
+            .bind(job.app_id)
             .execute(&mut *tx)
             .await?;
         tx.commit().await?;
-        Ok(())
+        Ok(true)
     }
 
     /**
@@ -224,7 +234,8 @@ impl<'a> DeploymentRepo<'a> {
               AND id NOT IN (SELECT app_id FROM jobs WHERE status = 'queued')";
 
         let now = Utc::now();
-        let mut tx = self.pool.begin().await?;
+        // open a transaction
+        let mut tx: sqlx::Transaction<'_, sqlx::Sqlite> = self.pool.begin().await?;
         let requeued = sqlx::query(REQUEUE_JOBS)
             .bind(MAX_ATTEMPTS)
             .execute(&mut *tx)
@@ -247,5 +258,117 @@ impl<'a> DeploymentRepo<'a> {
             requeued: requeued.rows_affected(),
             failed: failed.rows_affected(),
         })
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use std::collections::BTreeMap;
+
+    use super::*;
+    use crate::db::model::Trigger;
+    use crate::db::repo::AppRepo;
+    use crate::db::repo::jobs::JobStatus;
+    use crate::domain::app::App;
+
+    /** Registers an app and takes one deployment of it as far as building. */
+    async fn building_job(pool: &SqlitePool) -> Job {
+        let now = Utc::now();
+        let app = App {
+            id: Uuid::new_v4(),
+            name: "site".into(),
+            repo_url: "https://example.com/test/site".into(),
+            branch: "main".into(),
+            dockerfile: App::default_dockerfile(),
+            container_port: 80,
+            host_port: 10002,
+            env: BTreeMap::new(),
+            status: AppStatus::Running,
+            current_deployment: None,
+            created_at: now,
+            updated_at: now,
+        };
+        AppRepo::new(pool).insert(&app).await.unwrap();
+
+        let deployments = DeploymentRepo::new(pool);
+        let deployment = Deployment::new(app.id, Trigger::Manual);
+        assert!(deployments.begin(&deployment, app.status).await.unwrap());
+
+        let jobs = JobRepository::new(pool.clone());
+        let job = jobs.claim_next_job().await.unwrap().unwrap();
+        assert!(jobs.mark_running(job.id).await.unwrap());
+        assert!(deployments.mark_building(deployment.id).await.unwrap());
+        job
+    }
+
+    /** The saved status of the job, its deployment and its app. */
+    async fn statuses(pool: &SqlitePool, job: &Job) -> (JobStatus, DeploymentStatus, AppStatus) {
+        let jobs = JobRepository::new(pool.clone());
+        let deployment = DeploymentRepo::new(pool).get(job.deployment_id).await;
+        let app = AppRepo::new(pool).get(job.app_id).await;
+        (
+            jobs.find(job.id).await.unwrap().unwrap().status,
+            deployment.unwrap().unwrap().status,
+            app.unwrap().unwrap().status,
+        )
+    }
+
+    #[sqlx::test(migrations = "src/db/migrations")]
+    async fn success_is_saved_on_the_job_deployment_and_app(pool: SqlitePool) {
+        let job = building_job(&pool).await;
+        let deployments = DeploymentRepo::new(&pool);
+
+        let saved = deployments.mark_succeeded(&job, None, "site:1".into());
+        assert!(saved.await.unwrap());
+        let succeeded = (
+            JobStatus::Finished,
+            DeploymentStatus::Succeeded,
+            AppStatus::Running,
+        );
+        assert_eq!(statuses(&pool, &job).await, succeeded);
+
+        // The job is over, so a second result must change nothing.
+        let again = deployments.mark_failed(&job, "late", AppStatus::Failed);
+        assert!(!again.await.unwrap());
+        assert_eq!(statuses(&pool, &job).await, succeeded);
+    }
+
+    #[sqlx::test(migrations = "src/db/migrations")]
+    async fn failure_is_saved_on_the_job_deployment_and_app(pool: SqlitePool) {
+        let job = building_job(&pool).await;
+
+        let saved = DeploymentRepo::new(&pool)
+            .mark_failed(&job, "build failed", AppStatus::Stopped)
+            .await;
+        assert!(saved.unwrap());
+        assert_eq!(
+            statuses(&pool, &job).await,
+            (
+                JobStatus::Failed,
+                DeploymentStatus::Failed,
+                AppStatus::Stopped
+            )
+        );
+    }
+
+    #[sqlx::test(migrations = "src/db/migrations")]
+    async fn a_result_that_cannot_be_saved_changes_nothing(pool: SqlitePool) {
+        let job = building_job(&pool).await;
+        let before = statuses(&pool, &job).await;
+
+        // Make the last of the three updates fail.
+        sqlx::query(
+            "CREATE TRIGGER broken BEFORE UPDATE ON apps
+             BEGIN SELECT RAISE(ABORT, 'broken'); END",
+        )
+        .execute(&pool)
+        .await
+        .unwrap();
+
+        let saved = DeploymentRepo::new(&pool)
+            .mark_succeeded(&job, None, "site:1".into())
+            .await;
+        assert!(saved.is_err());
+        assert_eq!(statuses(&pool, &job).await, before);
     }
 }

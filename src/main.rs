@@ -9,9 +9,9 @@
 
 use tharhosting::config::Config;
 use tharhosting::context::AppContext;
-use tharhosting::db::database::Database;
+use tharhosting::db::Database;
 use tharhosting::storage::DataDir;
-use tharhosting::tools::github_app::GithubApp;
+use tharhosting::tools::GithubApp;
 
 /**
  * Starts the server. Exits with a non-zero code on any startup error: 2 for
@@ -99,9 +99,8 @@ async fn main() {
     log::info!("data dir: {}", config.data_dir.display());
 
     // Build the api router.
-    let tharhosting_platform_context = AppContext::new(config, db).with_github(github);
+    let tharhosting_platform_context = AppContext::new(config, db, github);
 
-    // Built after `with_github`, so private repos can be cloned by queued deploys.
     let worker = tharhosting_platform_context.job_worker();
     tokio::spawn(async move { worker.run().await });
 

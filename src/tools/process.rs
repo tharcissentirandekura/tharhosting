@@ -1,14 +1,15 @@
 /*!
- * Helpers for running an external command, shared by the `git` and `docker`
- * wrappers. They differ only in where the command's output goes:
+ * Helpers for running an external command, used by the `git` and `docker`
+ * wrappers. They differ in where the command's output goes:
  * [`capture_stdout`] hands it back to the caller, [`stream_to_log`] appends it
  * to a deploy log.
  *
  * Both close the command's stdin, so a command can never block waiting for
- * input, and both treat a non-zero exit status as an error.
+ * input.
  */
 
-use std::process::Stdio;
+use std::io;
+use std::process::{ExitStatus, Stdio};
 
 use tokio::process::Command;
 
@@ -38,37 +39,27 @@ pub async fn capture_stdout(mut cmd: Command) -> Result<String, String> {
 }
 
 /**
- * Runs `cmd` with its stdout and stderr appended to the deploy `log`.
+ * Runs `cmd` with its stdout and stderr appended to the deploy `log`, and
+ * returns how it exited.
  *
  * `shown` is the command line echoed into the log as `$ <shown>`. It is passed
  * separately from `cmd` so that secrets (such as env values) can be redacted.
  *
  * # Errors
  *
- * Returns a message if the log can't be handed to the command, the command
- * fails to start, or it exits with a non-zero status.
+ * Returns the I/O error if the log can't be handed to the command or the
+ * command fails to start.
  */
 pub async fn stream_to_log(
     mut cmd: Command,
     shown: &str,
     log: &DeployLogging,
-) -> Result<(), String> {
+) -> io::Result<ExitStatus> {
     log.write_line(&format!("$ {shown}"));
 
-    let stdout = log.as_stdio().map_err(|e| e.to_string())?;
-    let stderr = log.as_stdio().map_err(|e| e.to_string())?;
-
-    let status = cmd
-        .stdin(Stdio::null())
-        .stdout(stdout)
-        .stderr(stderr)
+    cmd.stdin(Stdio::null())
+        .stdout(log.as_stdio()?)
+        .stderr(log.as_stdio()?)
         .status()
         .await
-        .map_err(|e| format!("failed to start `{shown}`: {e}"))?;
-
-    if status.success() {
-        Ok(())
-    } else {
-        Err(format!("`{shown}` failed ({status})"))
-    }
 }
