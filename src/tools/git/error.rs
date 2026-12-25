@@ -43,9 +43,9 @@ impl GitError {
     /// What the user can do about it, if anything.
     pub fn hint(&self) -> Option<&'static str> {
         match self {
-            Self::AccessDenied => {
-                Some("If it's private, authenticate with tharhosting github app, then deploy again.")
-            }
+            Self::AccessDenied => Some(
+                "If it's private, authenticate with tharhosting github app, then deploy again.",
+            ),
             Self::BranchNotFound(_) => Some("Check the branch in the app's settings."),
             Self::Network => Some("Check the server's internet connection."),
             Self::Token(_) => {
