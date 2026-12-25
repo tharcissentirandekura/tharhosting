@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 640" width="960" height="640" role="img" font-family="Inter,Helvetica,Arial,sans-serif"><title>The decision made on every attempt</title><defs><marker id="a" markerWidth="10" markerHeight="10" refX="8" refY="4" orient="auto"><path d="M0,0 L9,4 L0,8 z" fill="#1f2933"/></marker></defs><rect width="960" height="640" rx="12" fill="#ffffff"/><rect x="340" y="20" width="240" height="46" rx="8" fill="#f1f3f5" stroke="#6b7280" stroke-width="1.6"/>
+<text x="460.0" y="48.4" font-size="15" text-anchor="middle" fill="#1f2933">Container started</text>
+<polyline points="460,66 460,98" fill="none" stroke="#1f2933" stroke-width="1.8" marker-end="url(#a)"/>
+<rect x="340" y="100" width="240" height="54" rx="8" fill="#e7f1fd" stroke="#2f6fb5" stroke-width="1.6"/>
+<text x="460.0" y="132.4" font-size="15" text-anchor="middle" fill="#1f2933">GET / with a 2 s limit</text>
+<polyline points="460,154 460,184" fill="none" stroke="#1f2933" stroke-width="1.8" marker-end="url(#a)"/>
+<polygon points="460,185.0 590.0,235 460,285.0 330.0,235" fill="#fff6da" stroke="#a87b00" stroke-width="1.6"/>
+<text x="460" y="230" font-size="15" text-anchor="middle" fill="#1f2933">Answered</text>
+<text x="460" y="250" font-size="15" text-anchor="middle" fill="#1f2933">below 500?</text>
+<polyline points="590,235 698,235" fill="none" stroke="#1f2933" stroke-width="1.8" marker-end="url(#a)"/>
+<text x="640" y="226" font-size="14" text-anchor="middle" fill="#1f2933">yes</text>
+<rect x="700" y="205" width="220" height="60" rx="8" fill="#e4f6ea" stroke="#2b8a4b" stroke-width="1.6"/>
+<text x="810.0" y="230.4" font-size="15" text-anchor="middle" fill="#1f2933">Healthy</text>
+<text x="810.0" y="250.4" font-size="15" text-anchor="middle" fill="#1f2933">deploy succeeded</text>
+<polyline points="460,285 460,324" fill="none" stroke="#1f2933" stroke-width="1.8" marker-end="url(#a)"/>
+<text x="480" y="309" font-size="14" text-anchor="middle" fill="#1f2933">no</text>
+<polygon points="460,325.0 590.0,375 460,425.0 330.0,375" fill="#fff6da" stroke="#a87b00" stroke-width="1.6"/>
+<text x="460" y="370" font-size="15" text-anchor="middle" fill="#1f2933">Exited or</text>
+<text x="460" y="390" font-size="15" text-anchor="middle" fill="#1f2933">restarted?</text>
+<polyline points="590,375 698,375" fill="none" stroke="#1f2933" stroke-width="1.8" marker-end="url(#a)"/>
+<text x="640" y="366" font-size="14" text-anchor="middle" fill="#1f2933">yes</text>
+<rect x="700" y="345" width="220" height="60" rx="8" fill="#fdeaea" stroke="#c23b3b" stroke-width="1.6"/>
+<text x="810.0" y="370.4" font-size="15" text-anchor="middle" fill="#1f2933">Failed now</text>
+<text x="810.0" y="390.4" font-size="15" text-anchor="middle" fill="#1f2933">&quot;the app crashed&quot;</text>
+<polyline points="460,425 460,464" fill="none" stroke="#1f2933" stroke-width="1.8" marker-end="url(#a)"/>
+<text x="480" y="449" font-size="14" text-anchor="middle" fill="#1f2933">no</text>
+<polygon points="460,465.0 590.0,515 460,565.0 330.0,515" fill="#fff6da" stroke="#a87b00" stroke-width="1.6"/>
+<text x="460" y="520" font-size="15" text-anchor="middle" fill="#1f2933">60 s passed?</text>
+<polyline points="590,515 698,515" fill="none" stroke="#1f2933" stroke-width="1.8" marker-end="url(#a)"/>
+<text x="640" y="506" font-size="14" text-anchor="middle" fill="#1f2933">yes</text>
+<rect x="700" y="480" width="220" height="70" rx="8" fill="#fdeaea" stroke="#c23b3b" stroke-width="1.6"/>
+<text x="810.0" y="510.4" font-size="15" text-anchor="middle" fill="#1f2933">Failed</text>
+<text x="810.0" y="530.4" font-size="15" text-anchor="middle" fill="#1f2933">with the last problem seen</text>
+<polyline points="330,515 150,515 150,340" fill="none" stroke="#1f2933" stroke-width="1.8" marker-end="url(#a)"/>
+<text x="240" y="506" font-size="14" text-anchor="middle" fill="#1f2933">no</text>
+<rect x="60" y="290" width="180" height="48" rx="8" fill="#f1f3f5" stroke="#6b7280" stroke-width="1.6"/>
+<text x="150.0" y="319.4" font-size="15" text-anchor="middle" fill="#1f2933">Wait 1 s</text>
+<polyline points="150,290 150,127 338,127" fill="none" stroke="#1f2933" stroke-width="1.8" marker-end="url(#a)"/>
+<text x="480" y="610" font-size="14" text-anchor="middle" fill="#52606d">A crash is noticed in a second or two. Only an app that hangs uses the whole 60 seconds.</text></svg>

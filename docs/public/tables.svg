@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 350" width="960" height="350" role="img" font-family="Inter,Helvetica,Arial,sans-serif"><title>How the tables connect</title><defs><marker id="a" markerWidth="10" markerHeight="10" refX="8" refY="4" orient="auto"><path d="M0,0 L9,4 L0,8 z" fill="#1f2933"/></marker></defs><rect width="960" height="350" rx="12" fill="#ffffff"/><rect x="20" y="40" width="230" height="196" rx="8" fill="#fff" stroke="#2f6fb5" stroke-width="1.6"/><rect x="20" y="40" width="230" height="36" rx="8" fill="#e7f1fd" stroke="#2f6fb5" stroke-width="1.6"/>
+<text x="135" y="64" font-size="16" text-anchor="middle" fill="#1f2933" font-weight="600">apps</text>
+<text x="34" y="100" font-size="13" text-anchor="start" fill="#1f2933" font-family="Menlo,Consolas,monospace">id</text>
+<text x="34" y="124" font-size="13" text-anchor="start" fill="#1f2933" font-family="Menlo,Consolas,monospace">name        unique</text>
+<text x="34" y="148" font-size="13" text-anchor="start" fill="#1f2933" font-family="Menlo,Consolas,monospace">host_port   unique</text>
+<text x="34" y="172" font-size="13" text-anchor="start" fill="#1f2933" font-family="Menlo,Consolas,monospace">env         JSON</text>
+<text x="34" y="196" font-size="13" text-anchor="start" fill="#1f2933" font-family="Menlo,Consolas,monospace">status</text>
+<text x="34" y="220" font-size="13" text-anchor="start" fill="#1f2933" font-family="Menlo,Consolas,monospace">current_deployment</text>
+<rect x="365" y="40" width="230" height="196" rx="8" fill="#fff" stroke="#2b8a4b" stroke-width="1.6"/><rect x="365" y="40" width="230" height="36" rx="8" fill="#e4f6ea" stroke="#2b8a4b" stroke-width="1.6"/>
+<text x="480" y="64" font-size="16" text-anchor="middle" fill="#1f2933" font-weight="600">deployments</text>
+<text x="379" y="100" font-size="13" text-anchor="start" fill="#1f2933" font-family="Menlo,Consolas,monospace">id</text>
+<text x="379" y="124" font-size="13" text-anchor="start" fill="#1f2933" font-family="Menlo,Consolas,monospace">app_id</text>
+<text x="379" y="148" font-size="13" text-anchor="start" fill="#1f2933" font-family="Menlo,Consolas,monospace">status</text>
+<text x="379" y="172" font-size="13" text-anchor="start" fill="#1f2933" font-family="Menlo,Consolas,monospace">trigger</text>
+<text x="379" y="196" font-size="13" text-anchor="start" fill="#1f2933" font-family="Menlo,Consolas,monospace">commit, image</text>
+<text x="379" y="220" font-size="13" text-anchor="start" fill="#1f2933" font-family="Menlo,Consolas,monospace">error</text>
+<rect x="710" y="40" width="230" height="196" rx="8" fill="#fff" stroke="#a87b00" stroke-width="1.6"/><rect x="710" y="40" width="230" height="36" rx="8" fill="#fff6da" stroke="#a87b00" stroke-width="1.6"/>
+<text x="825" y="64" font-size="16" text-anchor="middle" fill="#1f2933" font-weight="600">jobs</text>
+<text x="724" y="100" font-size="13" text-anchor="start" fill="#1f2933" font-family="Menlo,Consolas,monospace">seq         order</text>
+<text x="724" y="124" font-size="13" text-anchor="start" fill="#1f2933" font-family="Menlo,Consolas,monospace">id</text>
+<text x="724" y="148" font-size="13" text-anchor="start" fill="#1f2933" font-family="Menlo,Consolas,monospace">app_id</text>
+<text x="724" y="172" font-size="13" text-anchor="start" fill="#1f2933" font-family="Menlo,Consolas,monospace">deployment_id unique</text>
+<text x="724" y="196" font-size="13" text-anchor="start" fill="#1f2933" font-family="Menlo,Consolas,monospace">status, attempts</text>
+<text x="724" y="220" font-size="13" text-anchor="start" fill="#1f2933" font-family="Menlo,Consolas,monospace">previous_status</text>
+<polyline points="365,120 252,96" fill="none" stroke="#1f2933" stroke-width="1.8" marker-end="url(#a)"/>
+<text x="308" y="92" font-size="13" text-anchor="middle" fill="#1f2933">many to 1</text>
+<polyline points="710,168 598,96" fill="none" stroke="#1f2933" stroke-width="1.8" marker-end="url(#a)"/>
+<text x="655" y="110" font-size="13" text-anchor="middle" fill="#1f2933">1 to 1</text>
+<polyline points="250,216 305,216 305,280 480,280 480,238" fill="none" stroke="#1f2933" stroke-width="1.8" stroke-dasharray="6 5" marker-end="url(#a)"/>
+<text x="395" y="300" font-size="13" text-anchor="middle" fill="#1f2933">the last one that succeeded</text>
+<text x="480" y="335" font-size="13" text-anchor="middle" fill="#52606d">Deleting an app deletes its deployments and jobs. jobs.app_id also points at apps.</text></svg>

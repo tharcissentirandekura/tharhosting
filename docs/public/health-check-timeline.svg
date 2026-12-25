@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 430" width="960" height="430" role="img" font-family="Inter,Helvetica,Arial,sans-serif"><title>The same crashing app, today and with a health check</title><defs><marker id="a" markerWidth="10" markerHeight="10" refX="8" refY="4" orient="auto"><path d="M0,0 L9,4 L0,8 z" fill="#1f2933"/></marker></defs><rect width="960" height="430" rx="12" fill="#ffffff"/><text x="30" y="38" font-size="18" text-anchor="start" fill="#1f2933" font-weight="600">Today</text>
+<text x="30" y="78" font-size="14" text-anchor="start" fill="#1f2933">Deploy</text>
+<text x="30" y="142" font-size="14" text-anchor="start" fill="#1f2933">App</text>
+<rect x="110" y="50" width="90" height="44" rx="8" fill="#f1f3f5" stroke="#6b7280" stroke-width="1.6"/>
+<text x="155.0" y="77.04" font-size="14" text-anchor="middle" fill="#1f2933">fetch</text>
+<rect x="205" y="50" width="150" height="44" rx="8" fill="#f1f3f5" stroke="#6b7280" stroke-width="1.6"/>
+<text x="280.0" y="77.04" font-size="14" text-anchor="middle" fill="#1f2933">build</text>
+<rect x="360" y="50" width="110" height="44" rx="8" fill="#fff6da" stroke="#a87b00" stroke-width="1.6"/>
+<text x="415.0" y="77.04" font-size="14" text-anchor="middle" fill="#1f2933">replace</text>
+<rect x="475" y="50" width="150" height="44" rx="8" fill="#e4f6ea" stroke="#2b8a4b" stroke-width="1.6"/>
+<text x="550.0" y="77.04" font-size="14" text-anchor="middle" fill="#1f2933">succeeded</text>
+<rect x="110" y="114" width="250" height="44" rx="8" fill="#e4f6ea" stroke="#2b8a4b" stroke-width="1.6"/>
+<text x="235.0" y="141.04" font-size="14" text-anchor="middle" fill="#1f2933">old version answers</text>
+<rect x="365" y="114" width="105" height="44" rx="8" fill="#fdeaea" stroke="#c23b3b" stroke-width="1.6"/>
+<text x="417.5" y="141.04" font-size="14" text-anchor="middle" fill="#1f2933">no app</text>
+<rect x="475" y="114" width="455" height="44" rx="8" fill="#fdeaea" stroke="#c23b3b" stroke-width="1.6"/>
+<text x="702.5" y="141.04" font-size="14" text-anchor="middle" fill="#1f2933">new version crashes, restarts, crashes …</text>
+<text x="640" y="77" font-size="14" text-anchor="start" fill="#c23b3b">← wrong: nobody checked the app</text>
+<polyline points="30,195 930,195" fill="none" stroke="#d5dae0" stroke-width="1.8"/>
+<text x="30" y="232" font-size="18" text-anchor="start" fill="#1f2933" font-weight="600">With the health check</text>
+<text x="30" y="272" font-size="14" text-anchor="start" fill="#1f2933">Deploy</text>
+<text x="30" y="336" font-size="14" text-anchor="start" fill="#1f2933">App</text>
+<rect x="110" y="244" width="90" height="44" rx="8" fill="#f1f3f5" stroke="#6b7280" stroke-width="1.6"/>
+<text x="155.0" y="271.04" font-size="14" text-anchor="middle" fill="#1f2933">fetch</text>
+<rect x="205" y="244" width="150" height="44" rx="8" fill="#f1f3f5" stroke="#6b7280" stroke-width="1.6"/>
+<text x="280.0" y="271.04" font-size="14" text-anchor="middle" fill="#1f2933">build</text>
+<rect x="360" y="244" width="110" height="44" rx="8" fill="#fff6da" stroke="#a87b00" stroke-width="1.6"/>
+<text x="415.0" y="271.04" font-size="14" text-anchor="middle" fill="#1f2933">replace</text>
+<rect x="475" y="244" width="150" height="44" rx="8" fill="#e7f1fd" stroke="#2f6fb5" stroke-width="1.6"/>
+<text x="550.0" y="271.04" font-size="14" text-anchor="middle" fill="#1f2933">check</text>
+<rect x="630" y="244" width="110" height="44" rx="8" fill="#fdeaea" stroke="#c23b3b" stroke-width="1.6"/>
+<text x="685.0" y="271.04" font-size="14" text-anchor="middle" fill="#1f2933">failed</text>
+<rect x="110" y="308" width="250" height="44" rx="8" fill="#e4f6ea" stroke="#2b8a4b" stroke-width="1.6"/>
+<text x="235.0" y="335.04" font-size="14" text-anchor="middle" fill="#1f2933">old version answers</text>
+<rect x="365" y="308" width="105" height="44" rx="8" fill="#fdeaea" stroke="#c23b3b" stroke-width="1.6"/>
+<text x="417.5" y="335.04" font-size="14" text-anchor="middle" fill="#1f2933">no app</text>
+<rect x="475" y="308" width="150" height="44" rx="8" fill="#fdeaea" stroke="#c23b3b" stroke-width="1.6"/>
+<text x="550.0" y="335.04" font-size="14" text-anchor="middle" fill="#1f2933">crashes</text>
+<rect x="630" y="308" width="300" height="44" rx="8" fill="#f1f3f5" stroke="#6b7280" stroke-width="1.6"/>
+<text x="780.0" y="335.04" font-size="14" text-anchor="middle" fill="#1f2933">stopped, and reported as failed</text>
+<text x="755" y="271" font-size="14" text-anchor="start" fill="#2b8a4b">← right, with a reason</text>
+<text x="480" y="395" font-size="14" text-anchor="middle" fill="#52606d">The first version makes the result honest. The app is still down until you deploy a working version.</text></svg>

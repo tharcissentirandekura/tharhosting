@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 330" width="960" height="330" role="img" font-family="Inter,Helvetica,Arial,sans-serif"><title>What a failure means at each step</title><defs><marker id="a" markerWidth="10" markerHeight="10" refX="8" refY="4" orient="auto"><path d="M0,0 L9,4 L0,8 z" fill="#1f2933"/></marker></defs><rect width="960" height="330" rx="12" fill="#ffffff"/><text x="20" y="36" font-size="14" text-anchor="start" fill="#52606d">Step</text>
+<text x="20" y="128" font-size="14" text-anchor="start" fill="#52606d">Old app</text>
+<text x="20" y="218" font-size="14" text-anchor="start" fill="#52606d">If it fails</text>
+<rect x="110" y="14" width="150" height="50" rx="8" fill="#e7f1fd" stroke="#2f6fb5" stroke-width="1.6"/>
+<text x="185.0" y="44.4" font-size="15" text-anchor="middle" fill="#1f2933" font-weight="600">1. prepare</text>
+<polyline points="260,39 276,39" fill="none" stroke="#1f2933" stroke-width="1.5" marker-end="url(#a)"/>
+<rect x="278" y="14" width="150" height="50" rx="8" fill="#e7f1fd" stroke="#2f6fb5" stroke-width="1.6"/>
+<text x="353.0" y="44.4" font-size="15" text-anchor="middle" fill="#1f2933" font-weight="600">2. fetch</text>
+<polyline points="428,39 444,39" fill="none" stroke="#1f2933" stroke-width="1.5" marker-end="url(#a)"/>
+<rect x="446" y="14" width="150" height="50" rx="8" fill="#e7f1fd" stroke="#2f6fb5" stroke-width="1.6"/>
+<text x="521.0" y="44.4" font-size="15" text-anchor="middle" fill="#1f2933" font-weight="600">3. check</text>
+<polyline points="596,39 612,39" fill="none" stroke="#1f2933" stroke-width="1.5" marker-end="url(#a)"/>
+<rect x="614" y="14" width="150" height="50" rx="8" fill="#e7f1fd" stroke="#2f6fb5" stroke-width="1.6"/>
+<text x="689.0" y="44.4" font-size="15" text-anchor="middle" fill="#1f2933" font-weight="600">4. build</text>
+<polyline points="764,39 780,39" fill="none" stroke="#1f2933" stroke-width="1.5" marker-end="url(#a)"/>
+<rect x="782" y="14" width="150" height="50" rx="8" fill="#fff6da" stroke="#a87b00" stroke-width="1.6"/>
+<text x="857.0" y="44.4" font-size="15" text-anchor="middle" fill="#1f2933" font-weight="600">5. replace</text>
+<rect x="110" y="98" width="654" height="50" rx="8" fill="#e4f6ea" stroke="#2b8a4b" stroke-width="1.6"/>
+<text x="437.0" y="128.4" font-size="15" text-anchor="middle" fill="#1f2933">still there, untouched</text>
+<rect x="782" y="98" width="150" height="50" rx="8" fill="#fdeaea" stroke="#c23b3b" stroke-width="1.6"/>
+<text x="857.0" y="128.4" font-size="15" text-anchor="middle" fill="#1f2933">removed</text>
+<rect x="110" y="186" width="654" height="56" rx="8" fill="#e4f6ea" stroke="#2b8a4b" stroke-width="1.6"/>
+<text x="437.0" y="219.4" font-size="15" text-anchor="middle" fill="#1f2933">the app goes back to running or stopped, as before</text>
+<rect x="782" y="186" width="150" height="56" rx="8" fill="#fdeaea" stroke="#c23b3b" stroke-width="1.6"/>
+<text x="857.0" y="219.4" font-size="15" text-anchor="middle" fill="#1f2933">the app is failed</text>
+<polyline points="773,80 773,262" fill="none" stroke="#c23b3b" stroke-width="1.8" stroke-dasharray="6 5"/>
+<text x="480" y="296" font-size="14" text-anchor="middle" fill="#52606d">Replacing the container is the point of no return, so everything that can fail earlier is done earlier.</text></svg>

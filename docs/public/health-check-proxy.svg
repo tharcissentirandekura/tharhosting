@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 470" width="960" height="470" role="img" font-family="Inter,Helvetica,Arial,sans-serif"><title>Later: keeping the old version until the new one is healthy</title><defs><marker id="a" markerWidth="10" markerHeight="10" refX="8" refY="4" orient="auto"><path d="M0,0 L9,4 L0,8 z" fill="#1f2933"/></marker></defs><rect width="960" height="470" rx="12" fill="#ffffff"/><text x="160" y="36" font-size="16" text-anchor="middle" fill="#1f2933" font-weight="600">1. Start next to it</text>
+<rect x="100" y="60" width="120" height="42" rx="8" fill="#f1f3f5" stroke="#6b7280" stroke-width="1.6"/>
+<text x="160.0" y="86.4" font-size="15" text-anchor="middle" fill="#1f2933">visitors</text>
+<polyline points="160,102 160,133" fill="none" stroke="#1f2933" stroke-width="1.8" marker-end="url(#a)"/>
+<rect x="85" y="135" width="150" height="46" rx="8" fill="#f0eafd" stroke="#6b4fc0" stroke-width="1.6"/>
+<text x="160.0" y="163.4" font-size="15" text-anchor="middle" fill="#1f2933" font-weight="600">proxy</text>
+<rect x="25" y="270" width="125" height="70" rx="8" fill="#e4f6ea" stroke="#2b8a4b" stroke-width="1.6"/>
+<text x="87.5" y="300.4" font-size="15" text-anchor="middle" fill="#1f2933">old</text>
+<text x="87.5" y="320.4" font-size="15" text-anchor="middle" fill="#1f2933">port 10000</text>
+<rect x="170" y="270" width="125" height="70" rx="8" fill="#fff6da" stroke="#a87b00" stroke-width="1.6"/>
+<text x="232.5" y="300.4" font-size="15" text-anchor="middle" fill="#1f2933">new</text>
+<text x="232.5" y="320.4" font-size="15" text-anchor="middle" fill="#1f2933">port 10001</text>
+<polyline points="160,181 87,268" fill="none" stroke="#1f2933" stroke-width="2.6" marker-end="url(#a)"/>
+<polyline points="160,181 232,268" fill="none" stroke="#2f6fb5" stroke-width="1.8" stroke-dasharray="6 5" marker-end="url(#a)"/>
+<text x="220" y="215" font-size="13" text-anchor="start" fill="#2f6fb5">check</text>
+<text x="160" y="375" font-size="14" text-anchor="middle" fill="#52606d">Visitors still get</text>
+<text x="160" y="394" font-size="14" text-anchor="middle" fill="#52606d">the old version.</text>
+<text x="480" y="36" font-size="16" text-anchor="middle" fill="#1f2933" font-weight="600">2. Healthy: switch</text>
+<rect x="420" y="60" width="120" height="42" rx="8" fill="#f1f3f5" stroke="#6b7280" stroke-width="1.6"/>
+<text x="480.0" y="86.4" font-size="15" text-anchor="middle" fill="#1f2933">visitors</text>
+<polyline points="480,102 480,133" fill="none" stroke="#1f2933" stroke-width="1.8" marker-end="url(#a)"/>
+<rect x="405" y="135" width="150" height="46" rx="8" fill="#f0eafd" stroke="#6b4fc0" stroke-width="1.6"/>
+<text x="480.0" y="163.4" font-size="15" text-anchor="middle" fill="#1f2933" font-weight="600">proxy</text>
+<rect x="345" y="270" width="125" height="70" rx="8" fill="#f1f3f5" stroke="#6b7280" stroke-width="1.6"/>
+<text x="407.5" y="300.4" font-size="15" text-anchor="middle" fill="#1f2933">old</text>
+<text x="407.5" y="320.4" font-size="15" text-anchor="middle" fill="#1f2933">port 10000</text>
+<rect x="490" y="270" width="125" height="70" rx="8" fill="#e4f6ea" stroke="#2b8a4b" stroke-width="1.6"/>
+<text x="552.5" y="300.4" font-size="15" text-anchor="middle" fill="#1f2933">new</text>
+<text x="552.5" y="320.4" font-size="15" text-anchor="middle" fill="#1f2933">port 10001</text>
+<polyline points="480,181 552,268" fill="none" stroke="#1f2933" stroke-width="2.6" marker-end="url(#a)"/>
+<text x="480" y="375" font-size="14" text-anchor="middle" fill="#52606d">The proxy sends visitors</text>
+<text x="480" y="394" font-size="14" text-anchor="middle" fill="#52606d">to the new version.</text>
+<text x="800" y="36" font-size="16" text-anchor="middle" fill="#1f2933" font-weight="600">3. Clean up</text>
+<rect x="740" y="60" width="120" height="42" rx="8" fill="#f1f3f5" stroke="#6b7280" stroke-width="1.6"/>
+<text x="800.0" y="86.4" font-size="15" text-anchor="middle" fill="#1f2933">visitors</text>
+<polyline points="800,102 800,133" fill="none" stroke="#1f2933" stroke-width="1.8" marker-end="url(#a)"/>
+<rect x="725" y="135" width="150" height="46" rx="8" fill="#f0eafd" stroke="#6b4fc0" stroke-width="1.6"/>
+<text x="800.0" y="163.4" font-size="15" text-anchor="middle" fill="#1f2933" font-weight="600">proxy</text>
+<rect x="665" y="270" width="125" height="70" rx="8" fill="#f1f3f5" stroke="#6b7280" stroke-width="1.6"/>
+<text x="727.5" y="310.4" font-size="15" text-anchor="middle" fill="#1f2933">old: removed</text>
+<rect x="810" y="270" width="125" height="70" rx="8" fill="#e4f6ea" stroke="#2b8a4b" stroke-width="1.6"/>
+<text x="872.5" y="300.4" font-size="15" text-anchor="middle" fill="#1f2933">new</text>
+<text x="872.5" y="320.4" font-size="15" text-anchor="middle" fill="#1f2933">port 10001</text>
+<polyline points="800,181 872,268" fill="none" stroke="#1f2933" stroke-width="2.6" marker-end="url(#a)"/>
+<text x="800" y="375" font-size="14" text-anchor="middle" fill="#52606d">If step 1 fails, the new one is</text>
+<text x="800" y="394" font-size="14" text-anchor="middle" fill="#52606d">removed. Nobody notices.</text>
+<text x="480" y="445" font-size="14" text-anchor="middle" fill="#52606d">This is what an AWS load balancer does during a blue/green deploy.</text></svg>

@@ -1,0 +1,129 @@
+<svg viewBox="0 0 1150 1150" xmlns="http://www.w3.org/2000/svg" font-family="Segoe Print, Bradley Hand, Comic Sans MS, cursive">
+  <defs>
+    <filter id="sketch2" x="-5%" y="-5%" width="110%" height="110%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.016" numOctaves="2" seed="11" result="noise"/>
+      <feDisplacementMap in="SourceGraphic" in2="noise" scale="4"/>
+    </filter>
+    <marker id="arrow2" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto">
+      <path d="M0,0 L8,3 L0,6" fill="none" stroke="currentColor" stroke-width="1.5"/>
+    </marker>
+  </defs>
+
+  <style>
+    .box { fill:none; stroke:currentColor; stroke-width:2.5; }
+    .note { fill:none; stroke:currentColor; stroke-width:2; stroke-dasharray:6 5; }
+    .fill-blue { fill:#74c0fc; fill-opacity:0.18; }
+    .fill-yellow { fill:#ffd43b; fill-opacity:0.18; }
+    .fill-green { fill:#69db7c; fill-opacity:0.18; }
+    .fill-red { fill:#ffa8a8; fill-opacity:0.18; }
+    .fill-purple { fill:#d0bfff; fill-opacity:0.2; }
+    .lbl { fill:currentColor; font-size:16px; }
+    .small { fill:currentColor; font-size:12.5px; opacity:0.78; }
+    .aws { fill:currentColor; font-size:13.5px; font-weight:bold; }
+    .arrow { stroke:currentColor; stroke-width:2; fill:none; marker-end:url(#arrow2); }
+    .darrow { stroke:currentColor; stroke-width:1.8; stroke-dasharray:5 5; fill:none; marker-end:url(#arrow2); }
+  </style>
+
+  <text x="575" y="25" text-anchor="middle" class="lbl" font-size="22">tharhosting — target architecture (with AWS equivalents)</text>
+
+  <g filter="url(#sketch2)">
+    <!-- main spine -->
+    <rect x="230" y="40"  width="260" height="55" rx="10" class="box fill-yellow"/>
+    <rect x="230" y="130" width="260" height="55" rx="10" class="box fill-blue"/>
+    <rect x="230" y="220" width="260" height="70" rx="10" class="box fill-purple"/>
+    <rect x="230" y="325" width="260" height="55" rx="10" class="box fill-blue"/>
+    <rect x="230" y="415" width="260" height="55" rx="10" class="box fill-green"/>
+    <rect x="230" y="505" width="260" height="70" rx="10" class="box fill-green"/>
+    <rect x="230" y="610" width="260" height="70" rx="10" class="box fill-red"/>
+    <rect x="230" y="715" width="260" height="55" rx="10" class="box fill-red"/>
+    <rect x="230" y="805" width="260" height="55" rx="10" class="box fill-yellow"/>
+    <rect x="230" y="895" width="260" height="55" rx="10" class="box fill-blue"/>
+
+    <!-- DB + secrets -->
+    <rect x="20" y="220" width="170" height="730" rx="10" class="box fill-yellow"/>
+    <rect x="20" y="965" width="170" height="110" rx="10" class="box fill-red"/>
+
+    <!-- rollback branch -->
+    <rect x="560" y="800" width="260" height="80" rx="10" class="box fill-purple"/>
+
+    <!-- aws annotation notes -->
+    <rect x="760" y="220" width="330" height="70" rx="10" class="note"/>
+    <rect x="760" y="505" width="330" height="70" rx="10" class="note"/>
+    <rect x="760" y="610" width="330" height="70" rx="10" class="note"/>
+    <rect x="760" y="700" width="330" height="55" rx="10" class="note"/>
+    <rect x="870" y="805" width="270" height="70" rx="10" class="note"/>
+
+    <!-- main spine arrows -->
+    <path class="arrow" d="M360,95 L360,130"/>
+    <path class="arrow" d="M360,185 L360,220"/>
+    <path class="arrow" d="M360,290 L360,325"/>
+    <path class="arrow" d="M360,380 L360,415"/>
+    <path class="arrow" d="M360,470 L360,505"/>
+    <path class="arrow" d="M360,575 L360,610"/>
+    <path class="arrow" d="M360,680 L360,715"/>
+    <path class="arrow" d="M360,770 L360,805"/>
+    <path class="arrow" d="M360,860 L360,895"/>
+
+    <!-- db arrows -->
+    <path class="arrow" d="M190,255 L230,255"/>
+    <path class="arrow" d="M190,352 L230,352"/>
+    <path class="arrow" d="M190,922 L230,922"/>
+    <path class="arrow" d="M105,950 L105,965"/>
+
+    <!-- rollback arrow -->
+    <path class="arrow" d="M490,832 L560,832"/>
+
+    <!-- annotation arrows -->
+    <path class="darrow" d="M490,255 L760,255"/>
+    <path class="darrow" d="M490,540 L760,540"/>
+    <path class="darrow" d="M490,645 L760,645"/>
+    <path class="darrow" d="M490,832 L540,780 L760,727"/>
+    <path class="darrow" d="M820,832 L870,832"/>
+  </g>
+
+  <text x="360" y="72"  text-anchor="middle" class="lbl">GitHub webhook / manual trigger</text>
+  <text x="360" y="162" text-anchor="middle" class="lbl">Axum API routes</text>
+  <text x="360" y="250" text-anchor="middle" class="lbl">Job Queue (jobs table)</text>
+  <text x="360" y="268" text-anchor="middle" class="small">enqueued → running → done/failed</text>
+  <text x="360" y="357" text-anchor="middle" class="lbl">Worker pool polls queue</text>
+  <text x="360" y="447" text-anchor="middle" class="lbl">docker build (image per deploy-id)</text>
+  <text x="360" y="535" text-anchor="middle" class="lbl">docker run new container</text>
+  <text x="360" y="553" text-anchor="middle" class="small">with memory &amp; CPU limits (docker run flags)</text>
+  <text x="360" y="640" text-anchor="middle" class="lbl">health check</text>
+  <text x="360" y="658" text-anchor="middle" class="small">poll container_port until ready</text>
+  <text x="360" y="747" text-anchor="middle" class="lbl">swap: remove old container</text>
+  <text x="360" y="837" text-anchor="middle" class="lbl">prune old images (keep last N)</text>
+  <text x="360" y="927" text-anchor="middle" class="lbl">mark deployment Succeeded/Failed</text>
+
+  <text x="105" y="250" text-anchor="middle" class="lbl">SQLite</text>
+  <text x="105" y="270" text-anchor="middle" class="small">apps</text>
+  <text x="105" y="288" text-anchor="middle" class="small">deployments</text>
+  <text x="105" y="306" text-anchor="middle" class="small">jobs</text>
+  <text x="105" y="995" text-anchor="middle" class="lbl">env</text>
+  <text x="105" y="1015" text-anchor="middle" class="small">encrypted</text>
+  <text x="105" y="1033" text-anchor="middle" class="small">at rest</text>
+  <text x="105" y="1051" text-anchor="middle" class="small">(not plaintext)</text>
+
+  <text x="690" y="825" text-anchor="middle" class="lbl">POST /deployments/:id</text>
+  <text x="690" y="843" text-anchor="middle" class="lbl">/rollback</text>
+  <text x="690" y="865" text-anchor="middle" class="small">redeploy a kept image, skip build</text>
+
+  <text x="925" y="247" class="aws">AWS: SQS + worker fleet</text>
+  <text x="925" y="265" class="small">durable queue, retries, DLQ</text>
+  <text x="925" y="283" class="small">vs. ad-hoc tokio::spawn</text>
+
+  <text x="925" y="532" class="aws">AWS: ECS task sizing / cgroups</text>
+  <text x="925" y="550" class="small">multi-tenant resource isolation</text>
+  <text x="925" y="568" class="small">one app can't starve the host</text>
+
+  <text x="925" y="637" class="aws">AWS: ALB health checks + ASG</text>
+  <text x="925" y="655" class="small">liveness vs. readiness</text>
+  <text x="925" y="673" class="small">"started" ≠ "can serve traffic"</text>
+
+  <text x="925" y="722" class="aws">AWS: ECR lifecycle policy</text>
+  <text x="925" y="740" class="small">image retention vs. disk cost</text>
+
+  <text x="1005" y="830" class="aws">AWS: CodeDeploy</text>
+  <text x="1005" y="848" class="small">rollback</text>
+
+</svg>

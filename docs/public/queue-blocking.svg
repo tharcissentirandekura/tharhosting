@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 980 330" width="980" height="330" role="img" font-family="Inter,Helvetica,Arial,sans-serif"><title>One busy app holds up the others</title><defs><marker id="a" markerWidth="10" markerHeight="10" refX="8" refY="4" orient="auto"><path d="M0,0 L9,4 L0,8 z" fill="#1f2933"/></marker></defs><rect width="980" height="330" rx="12" fill="#ffffff"/><text x="20" y="34" font-size="16" text-anchor="start" fill="#1f2933" font-weight="600">Today: one worker</text>
+<text x="20" y="190" font-size="16" text-anchor="start" fill="#1f2933" font-weight="600">With a second worker</text>
+<text x="20" y="77" font-size="14" text-anchor="start" fill="#1f2933">hello</text>
+<rect x="120" y="50" width="360" height="42" rx="8" fill="#fff6da" stroke="#a87b00" stroke-width="1.6"/>
+<text x="300.0" y="76.04" font-size="14" text-anchor="middle" fill="#1f2933">being stopped or deleted</text>
+<rect x="485" y="50" width="220" height="42" rx="8" fill="#e7f1fd" stroke="#2f6fb5" stroke-width="1.6"/>
+<text x="595.0" y="76.04" font-size="14" text-anchor="middle" fill="#1f2933">deploying</text>
+<text x="20" y="127" font-size="14" text-anchor="start" fill="#1f2933">blog</text>
+<rect x="120" y="100" width="585" height="42" rx="8" fill="#fdeaea" stroke="#c23b3b" stroke-width="1.6"/>
+<text x="412.5" y="126.04" font-size="14" text-anchor="middle" fill="#1f2933">waits, although it is free</text>
+<rect x="710" y="100" width="250" height="42" rx="8" fill="#e7f1fd" stroke="#2f6fb5" stroke-width="1.6"/>
+<text x="835.0" y="126.04" font-size="14" text-anchor="middle" fill="#1f2933">deploying</text>
+<text x="20" y="232" font-size="14" text-anchor="start" fill="#1f2933">hello</text>
+<rect x="120" y="205" width="360" height="42" rx="8" fill="#fff6da" stroke="#a87b00" stroke-width="1.6"/>
+<text x="300.0" y="231.04" font-size="14" text-anchor="middle" fill="#1f2933">being stopped or deleted</text>
+<rect x="485" y="205" width="220" height="42" rx="8" fill="#e7f1fd" stroke="#2f6fb5" stroke-width="1.6"/>
+<text x="595.0" y="231.04" font-size="14" text-anchor="middle" fill="#1f2933">worker 1: deploying</text>
+<text x="20" y="282" font-size="14" text-anchor="start" fill="#1f2933">blog</text>
+<rect x="120" y="255" width="250" height="42" rx="8" fill="#e7f1fd" stroke="#2f6fb5" stroke-width="1.6"/>
+<text x="245.0" y="281.04" font-size="14" text-anchor="middle" fill="#1f2933">worker 2: deploying</text>
+<rect x="375" y="255" width="150" height="42" rx="8" fill="#e4f6ea" stroke="#2b8a4b" stroke-width="1.6"/>
+<text x="450.0" y="281.04" font-size="14" text-anchor="middle" fill="#1f2933">done</text></svg>

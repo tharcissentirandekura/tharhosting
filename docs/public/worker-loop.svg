@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 730" width="960" height="730" role="img" font-family="Inter,Helvetica,Arial,sans-serif"><title>What the worker does, forever</title><defs><marker id="a" markerWidth="10" markerHeight="10" refX="8" refY="4" orient="auto"><path d="M0,0 L9,4 L0,8 z" fill="#1f2933"/></marker></defs><rect width="960" height="730" rx="12" fill="#ffffff"/><rect x="330" y="20" width="260" height="50" rx="8" fill="#e7f1fd" stroke="#2f6fb5" stroke-width="1.6"/>
+<text x="460.0" y="50.4" font-size="15" text-anchor="middle" fill="#1f2933">Claim the oldest queued job</text>
+<polyline points="460,70 460,98" fill="none" stroke="#1f2933" stroke-width="1.8" marker-end="url(#a)"/>
+<polygon points="460,100.0 575.0,145 460,190.0 345.0,145" fill="#fff6da" stroke="#a87b00" stroke-width="1.6"/>
+<text x="460" y="150" font-size="15" text-anchor="middle" fill="#1f2933">Found one?</text>
+<polyline points="345,145 170,145 170,112" fill="none" stroke="#1f2933" stroke-width="1.8" marker-end="url(#a)"/>
+<text x="260" y="136" font-size="14" text-anchor="middle" fill="#1f2933">no</text>
+<rect x="90" y="62" width="160" height="48" rx="8" fill="#f1f3f5" stroke="#6b7280" stroke-width="1.6"/>
+<text x="170.0" y="91.4" font-size="15" text-anchor="middle" fill="#1f2933">Wait 1 s</text>
+<polyline points="170,62 170,40 328,40" fill="none" stroke="#1f2933" stroke-width="1.8" marker-end="url(#a)"/>
+<polyline points="460,190 460,223" fill="none" stroke="#1f2933" stroke-width="1.8" marker-end="url(#a)"/>
+<text x="480" y="212" font-size="14" text-anchor="middle" fill="#1f2933">yes</text>
+<rect x="330" y="225" width="260" height="54" rx="8" fill="#fff6da" stroke="#a87b00" stroke-width="1.6"/>
+<text x="460.0" y="257.4" font-size="15" text-anchor="middle" fill="#1f2933">Wait for the app&#x27;s permit</text>
+<polyline points="460,279 460,308" fill="none" stroke="#1f2933" stroke-width="1.8" marker-end="url(#a)"/>
+<rect x="330" y="310" width="260" height="60" rx="8" fill="#f1f3f5" stroke="#6b7280" stroke-width="1.6"/>
+<text x="460.0" y="335.4" font-size="15" text-anchor="middle" fill="#1f2933">Mark the job running</text>
+<text x="460.0" y="355.4" font-size="15" text-anchor="middle" fill="#1f2933">and the deployment building</text>
+<polyline points="460,370 460,398" fill="none" stroke="#1f2933" stroke-width="1.8" marker-end="url(#a)"/>
+<rect x="330" y="400" width="260" height="54" rx="8" fill="#e4f6ea" stroke="#2b8a4b" stroke-width="1.6"/>
+<text x="460.0" y="432.4" font-size="15" text-anchor="middle" fill="#1f2933">Run the Deployer</text>
+<polyline points="460,454 460,483" fill="none" stroke="#1f2933" stroke-width="1.8" marker-end="url(#a)"/>
+<rect x="330" y="485" width="260" height="60" rx="8" fill="#f1f3f5" stroke="#6b7280" stroke-width="1.6"/>
+<text x="460.0" y="510.4" font-size="15" text-anchor="middle" fill="#1f2933">Save job, deployment and app</text>
+<text x="460.0" y="530.4" font-size="15" text-anchor="middle" fill="#1f2933">in one transaction</text>
+<polyline points="460,545 460,573" fill="none" stroke="#1f2933" stroke-width="1.8" marker-end="url(#a)"/>
+<rect x="330" y="575" width="260" height="54" rx="8" fill="#fff6da" stroke="#a87b00" stroke-width="1.6"/>
+<text x="460.0" y="607.4" font-size="15" text-anchor="middle" fill="#1f2933">Release the permit</text>
+<polyline points="590,602 780,602 780,40 592,40" fill="none" stroke="#1f2933" stroke-width="1.8" marker-end="url(#a)"/>
+<text x="795" y="320" font-size="14" text-anchor="start" fill="#1f2933">next job</text>
+<text x="460" y="680" font-size="14" text-anchor="middle" fill="#52606d">A database error at any point: log it, wait 5 s, carry on.</text>
+<text x="460" y="699" font-size="14" text-anchor="middle" fill="#52606d">A failed deploy is a normal result, not an error.</text></svg>

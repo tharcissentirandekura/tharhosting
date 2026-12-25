@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 410" width="960" height="410" role="img" font-family="Inter,Helvetica,Arial,sans-serif"><title>The life of an app</title><defs><marker id="a" markerWidth="10" markerHeight="10" refX="8" refY="4" orient="auto"><path d="M0,0 L9,4 L0,8 z" fill="#1f2933"/></marker></defs><rect width="960" height="410" rx="12" fill="#ffffff"/><rect x="30" y="160" width="130" height="54" rx="8" fill="#f1f3f5" stroke="#6b7280" stroke-width="1.6"/>
+<text x="95.0" y="192.76" font-size="16" text-anchor="middle" fill="#1f2933" font-weight="600">created</text>
+<rect x="300" y="160" width="130" height="54" rx="8" fill="#e7f1fd" stroke="#2f6fb5" stroke-width="1.6"/>
+<text x="365.0" y="192.76" font-size="16" text-anchor="middle" fill="#1f2933" font-weight="600">deploying</text>
+<rect x="620" y="50" width="130" height="54" rx="8" fill="#e4f6ea" stroke="#2b8a4b" stroke-width="1.6"/>
+<text x="685.0" y="82.76" font-size="16" text-anchor="middle" fill="#1f2933" font-weight="600">running</text>
+<rect x="620" y="270" width="130" height="54" rx="8" fill="#fdeaea" stroke="#c23b3b" stroke-width="1.6"/>
+<text x="685.0" y="302.76" font-size="16" text-anchor="middle" fill="#1f2933" font-weight="600">failed</text>
+<rect x="800" y="160" width="130" height="54" rx="8" fill="#fff6da" stroke="#a87b00" stroke-width="1.6"/>
+<text x="865.0" y="192.76" font-size="16" text-anchor="middle" fill="#1f2933" font-weight="600">stopped</text>
+<polyline points="160,187 298,187" fill="none" stroke="#1f2933" stroke-width="1.8" marker-end="url(#a)"/>
+<text x="229" y="177" font-size="13" text-anchor="middle" fill="#1f2933">deploy</text>
+<polyline points="430,172 618,88" fill="none" stroke="#1f2933" stroke-width="1.8" marker-end="url(#a)"/>
+<text x="505" y="112" font-size="13" text-anchor="end" fill="#1f2933">worked</text>
+<polyline points="430,202 618,286" fill="none" stroke="#1f2933" stroke-width="1.8" marker-end="url(#a)"/>
+<text x="505" y="270" font-size="13" text-anchor="end" fill="#1f2933">did not work</text>
+<polyline points="750,77 865,77 865,158" fill="none" stroke="#1f2933" stroke-width="1.8" marker-end="url(#a)"/>
+<text x="812" y="68" font-size="13" text-anchor="middle" fill="#1f2933">stop</text>
+<polyline points="835,160 835,120 710,120 710,106" fill="none" stroke="#1f2933" stroke-width="1.8" marker-end="url(#a)"/>
+<text x="765" y="138" font-size="13" text-anchor="middle" fill="#1f2933">start</text>
+<polyline points="685,270 685,106" fill="none" stroke="#1f2933" stroke-width="1.8" marker-end="url(#a)"/>
+<text x="677" y="195" font-size="13" text-anchor="end" fill="#1f2933">start, if it was</text>
+<text x="677" y="213" font-size="13" text-anchor="end" fill="#1f2933">ever deployed</text>
+<polyline points="660,50 660,22 345,22 345,158" fill="none" stroke="#1f2933" stroke-width="1.8" stroke-dasharray="6 5" marker-end="url(#a)"/>
+<text x="500" y="15" font-size="13" text-anchor="middle" fill="#1f2933">deploy again</text>
+<polyline points="660,324 660,365 345,365 345,216" fill="none" stroke="#1f2933" stroke-width="1.8" stroke-dasharray="6 5" marker-end="url(#a)"/>
+<polyline points="865,214 865,365 660,365" fill="none" stroke="#1f2933" stroke-width="1.8" stroke-dasharray="6 5"/>
+<text x="500" y="384" font-size="13" text-anchor="middle" fill="#1f2933">deploy again</text></svg>

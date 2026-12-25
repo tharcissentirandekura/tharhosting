@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 170" width="960" height="170" role="img" font-family="Inter,Helvetica,Arial,sans-serif"><title>From a repository to a running app</title><defs><marker id="a" markerWidth="10" markerHeight="10" refX="8" refY="4" orient="auto"><path d="M0,0 L9,4 L0,8 z" fill="#1f2933"/></marker></defs><rect width="960" height="170" rx="12" fill="#ffffff"/><rect x="20" y="60" width="128" height="66" rx="8" fill="#f1f3f5" stroke="#6b7280" stroke-width="1.6"/>
+<text x="84.0" y="88.54" font-size="14" text-anchor="middle" fill="#1f2933">git repository</text>
+<text x="84.0" y="107.54" font-size="14" text-anchor="middle" fill="#1f2933">with a Dockerfile</text>
+<polyline points="148,93 216,93" fill="none" stroke="#1f2933" stroke-width="1.8" marker-end="url(#a)"/>
+<text x="182" y="60" font-size="13" text-anchor="middle" fill="#52606d">git</text>
+<text x="182" y="78" font-size="13" text-anchor="middle" fill="#52606d">clone</text>
+<rect x="218" y="60" width="128" height="66" rx="8" fill="#f1f3f5" stroke="#6b7280" stroke-width="1.6"/>
+<text x="282.0" y="88.54" font-size="14" text-anchor="middle" fill="#1f2933">checkout</text>
+<text x="282.0" y="107.54" font-size="14" text-anchor="middle" fill="#1f2933">on the server</text>
+<polyline points="346,93 414,93" fill="none" stroke="#1f2933" stroke-width="1.8" marker-end="url(#a)"/>
+<text x="380" y="60" font-size="13" text-anchor="middle" fill="#52606d">docker</text>
+<text x="380" y="78" font-size="13" text-anchor="middle" fill="#52606d">build</text>
+<rect x="416" y="60" width="128" height="66" rx="8" fill="#e7f1fd" stroke="#2f6fb5" stroke-width="1.6"/>
+<text x="480.0" y="88.54" font-size="14" text-anchor="middle" fill="#1f2933">image</text>
+<text x="480.0" y="107.54" font-size="14" text-anchor="middle" fill="#1f2933">one per deploy</text>
+<polyline points="544,93 612,93" fill="none" stroke="#1f2933" stroke-width="1.8" marker-end="url(#a)"/>
+<text x="578" y="60" font-size="13" text-anchor="middle" fill="#52606d">docker</text>
+<text x="578" y="78" font-size="13" text-anchor="middle" fill="#52606d">run</text>
+<rect x="614" y="60" width="128" height="66" rx="8" fill="#e4f6ea" stroke="#2b8a4b" stroke-width="1.6"/>
+<text x="678.0" y="88.54" font-size="14" text-anchor="middle" fill="#1f2933">container</text>
+<text x="678.0" y="107.54" font-size="14" text-anchor="middle" fill="#1f2933">th-&lt;app&gt;</text>
+<polyline points="810,93 744,93" fill="none" stroke="#1f2933" stroke-width="1.8" marker-end="url(#a)"/>
+<text x="776" y="60" font-size="13" text-anchor="middle" fill="#52606d">HTTP</text>
+<rect x="812" y="60" width="128" height="66" rx="8" fill="#f0eafd" stroke="#6b4fc0" stroke-width="1.6"/>
+<text x="876.0" y="88.54" font-size="14" text-anchor="middle" fill="#1f2933">visitors</text>
+<text x="876.0" y="107.54" font-size="14" text-anchor="middle" fill="#1f2933">host port</text></svg>
