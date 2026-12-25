@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 980 250" width="980" height="250" role="img" font-family="Inter,Helvetica,Arial,sans-serif"><title>Which images to keep, with N = 3</title><defs><marker id="a" markerWidth="10" markerHeight="10" refX="8" refY="4" orient="auto"><path d="M0,0 L9,4 L0,8 z" fill="#1f2933"/></marker></defs><rect width="980" height="250" rx="12" fill="#ffffff"/><text x="20" y="34" font-size="13" text-anchor="start" fill="#52606d">oldest</text>
+<text x="960" y="34" font-size="13" text-anchor="end" fill="#52606d">newest</text>
+<rect x="20" y="50" width="146" height="64" rx="8" fill="#f1f3f5" stroke="#6b7280" stroke-width="1.6"/>
+<text x="93.0" y="77.54" font-size="14" text-anchor="middle" fill="#1f2933">aaa</text>
+<text x="93.0" y="96.54" font-size="14" text-anchor="middle" fill="#1f2933">succeeded</text>
+<polyline points="93,114 93,140" fill="none" stroke="#1f2933" stroke-width="1.8" marker-end="url(#a)"/>
+<rect x="38" y="142" width="110" height="38" rx="8" fill="#fdeaea" stroke="#c23b3b" stroke-width="1.6"/>
+<text x="93.0" y="166.04" font-size="14" text-anchor="middle" fill="#1f2933">remove</text>
+<rect x="178" y="50" width="146" height="64" rx="8" fill="#f1f3f5" stroke="#6b7280" stroke-width="1.6"/>
+<text x="251.0" y="77.54" font-size="14" text-anchor="middle" fill="#1f2933">bbb</text>
+<text x="251.0" y="96.54" font-size="14" text-anchor="middle" fill="#1f2933">succeeded</text>
+<polyline points="251,114 251,140" fill="none" stroke="#1f2933" stroke-width="1.8" marker-end="url(#a)"/>
+<rect x="196" y="142" width="110" height="38" rx="8" fill="#fdeaea" stroke="#c23b3b" stroke-width="1.6"/>
+<text x="251.0" y="166.04" font-size="14" text-anchor="middle" fill="#1f2933">remove</text>
+<rect x="336" y="50" width="146" height="64" rx="8" fill="#e7f1fd" stroke="#2f6fb5" stroke-width="1.6"/>
+<text x="409.0" y="77.54" font-size="14" text-anchor="middle" fill="#1f2933">ccc</text>
+<text x="409.0" y="96.54" font-size="14" text-anchor="middle" fill="#1f2933">succeeded</text>
+<polyline points="409,114 409,140" fill="none" stroke="#1f2933" stroke-width="1.8" marker-end="url(#a)"/>
+<rect x="354" y="142" width="110" height="38" rx="8" fill="#e4f6ea" stroke="#2b8a4b" stroke-width="1.6"/>
+<text x="409.0" y="166.04" font-size="14" text-anchor="middle" fill="#1f2933">keep</text>
+<rect x="494" y="50" width="146" height="64" rx="8" fill="#f1f3f5" stroke="#6b7280" stroke-width="1.6"/>
+<text x="567.0" y="77.54" font-size="14" text-anchor="middle" fill="#1f2933">ddd</text>
+<text x="567.0" y="96.54" font-size="14" text-anchor="middle" fill="#1f2933">failed to start</text>
+<polyline points="567,114 567,140" fill="none" stroke="#1f2933" stroke-width="1.8" marker-end="url(#a)"/>
+<rect x="512" y="142" width="110" height="38" rx="8" fill="#fdeaea" stroke="#c23b3b" stroke-width="1.6"/>
+<text x="567.0" y="166.04" font-size="14" text-anchor="middle" fill="#1f2933">remove</text>
+<rect x="652" y="50" width="146" height="64" rx="8" fill="#e7f1fd" stroke="#2f6fb5" stroke-width="1.6"/>
+<text x="725.0" y="77.54" font-size="14" text-anchor="middle" fill="#1f2933">eee</text>
+<text x="725.0" y="96.54" font-size="14" text-anchor="middle" fill="#1f2933">succeeded</text>
+<polyline points="725,114 725,140" fill="none" stroke="#1f2933" stroke-width="1.8" marker-end="url(#a)"/>
+<rect x="670" y="142" width="110" height="38" rx="8" fill="#e4f6ea" stroke="#2b8a4b" stroke-width="1.6"/>
+<text x="725.0" y="166.04" font-size="14" text-anchor="middle" fill="#1f2933">keep</text>
+<rect x="810" y="50" width="146" height="64" rx="8" fill="#e7f1fd" stroke="#2f6fb5" stroke-width="1.6"/>
+<text x="883.0" y="77.54" font-size="14" text-anchor="middle" fill="#1f2933">fff</text>
+<text x="883.0" y="96.54" font-size="14" text-anchor="middle" fill="#1f2933">running now</text>
+<polyline points="883,114 883,140" fill="none" stroke="#1f2933" stroke-width="1.8" marker-end="url(#a)"/>
+<rect x="828" y="142" width="110" height="38" rx="8" fill="#e4f6ea" stroke="#2b8a4b" stroke-width="1.6"/>
+<text x="883.0" y="166.04" font-size="14" text-anchor="middle" fill="#1f2933">keep</text>
+<text x="490" y="220" font-size="14" text-anchor="middle" fill="#52606d">Count images that worked, not deployments. A version that never started is nothing to go back to.</text></svg>

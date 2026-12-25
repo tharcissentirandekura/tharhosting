@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 690" width="960" height="690" role="img" font-family="Inter,Helvetica,Arial,sans-serif"><title>What happens to a webhook</title><defs><marker id="a" markerWidth="10" markerHeight="10" refX="8" refY="4" orient="auto"><path d="M0,0 L9,4 L0,8 z" fill="#1f2933"/></marker></defs><rect width="960" height="690" rx="12" fill="#ffffff"/><rect x="330" y="15" width="260" height="42" rx="8" fill="#e7f1fd" stroke="#2f6fb5" stroke-width="1.6"/>
+<text x="460.0" y="41.4" font-size="15" text-anchor="middle" fill="#1f2933">POST /webhooks/github</text>
+<polyline points="460,57 460,85" fill="none" stroke="#1f2933" stroke-width="1.8" marker-end="url(#a)"/>
+<polygon points="460,85.0 610.0,137 460,189.0 310.0,137" fill="#fff6da" stroke="#a87b00" stroke-width="1.6"/>
+<text x="460" y="132" font-size="15" text-anchor="middle" fill="#1f2933">Signature</text>
+<text x="460" y="152" font-size="15" text-anchor="middle" fill="#1f2933">correct?</text>
+<polyline points="610,137 688,137" fill="none" stroke="#1f2933" stroke-width="1.8" marker-end="url(#a)"/>
+<text x="648" y="128" font-size="14" text-anchor="middle" fill="#1f2933">no</text>
+<rect x="690" y="111" width="240" height="52" rx="8" fill="#fdeaea" stroke="#c23b3b" stroke-width="1.6"/>
+<text x="810.0" y="142.4" font-size="15" text-anchor="middle" fill="#1f2933">401</text>
+<text x="480" y="205" font-size="14" text-anchor="middle" fill="#1f2933">yes</text>
+<polyline points="460,189 460,217" fill="none" stroke="#1f2933" stroke-width="1.8" marker-end="url(#a)"/>
+<polygon points="460,217.0 610.0,269 460,321.0 310.0,269" fill="#fff6da" stroke="#a87b00" stroke-width="1.6"/>
+<text x="460" y="264" font-size="15" text-anchor="middle" fill="#1f2933">Push to</text>
+<text x="460" y="284" font-size="15" text-anchor="middle" fill="#1f2933">a branch?</text>
+<polyline points="610,269 688,269" fill="none" stroke="#1f2933" stroke-width="1.8" marker-end="url(#a)"/>
+<text x="648" y="260" font-size="14" text-anchor="middle" fill="#1f2933">no</text>
+<rect x="690" y="243" width="240" height="52" rx="8" fill="#f1f3f5" stroke="#6b7280" stroke-width="1.6"/>
+<text x="810.0" y="274.4" font-size="15" text-anchor="middle" fill="#1f2933">200, ignored</text>
+<text x="480" y="337" font-size="14" text-anchor="middle" fill="#1f2933">yes</text>
+<polyline points="460,321 460,349" fill="none" stroke="#1f2933" stroke-width="1.8" marker-end="url(#a)"/>
+<polygon points="460,349.0 610.0,401 460,453.0 310.0,401" fill="#fff6da" stroke="#a87b00" stroke-width="1.6"/>
+<text x="460" y="396" font-size="15" text-anchor="middle" fill="#1f2933">Does an app use this</text>
+<text x="460" y="416" font-size="15" text-anchor="middle" fill="#1f2933">repo and branch?</text>
+<polyline points="610,401 688,401" fill="none" stroke="#1f2933" stroke-width="1.8" marker-end="url(#a)"/>
+<text x="648" y="392" font-size="14" text-anchor="middle" fill="#1f2933">no</text>
+<rect x="690" y="375" width="240" height="52" rx="8" fill="#f1f3f5" stroke="#6b7280" stroke-width="1.6"/>
+<text x="810.0" y="406.4" font-size="15" text-anchor="middle" fill="#1f2933">200, nothing deployed</text>
+<text x="480" y="469" font-size="14" text-anchor="middle" fill="#1f2933">yes</text>
+<polyline points="460,453 460,481" fill="none" stroke="#1f2933" stroke-width="1.8" marker-end="url(#a)"/>
+<polygon points="460,481.0 610.0,533 460,585.0 310.0,533" fill="#fff6da" stroke="#a87b00" stroke-width="1.6"/>
+<text x="460" y="538" font-size="15" text-anchor="middle" fill="#1f2933">Is the app busy?</text>
+<polyline points="610,533 688,533" fill="none" stroke="#1f2933" stroke-width="1.8" marker-end="url(#a)"/>
+<text x="648" y="524" font-size="14" text-anchor="middle" fill="#1f2933">yes</text>
+<rect x="690" y="507" width="240" height="52" rx="8" fill="#fff6da" stroke="#a87b00" stroke-width="1.6"/>
+<text x="810.0" y="538.4" font-size="15" text-anchor="middle" fill="#1f2933">200, listed in skipped</text>
+<text x="480" y="601" font-size="14" text-anchor="middle" fill="#1f2933">no</text>
+<polyline points="460,585 460,613" fill="none" stroke="#1f2933" stroke-width="1.8" marker-end="url(#a)"/>
+<rect x="330" y="615" width="260" height="48" rx="8" fill="#e4f6ea" stroke="#2b8a4b" stroke-width="1.6"/>
+<text x="460.0" y="644.4" font-size="15" text-anchor="middle" fill="#1f2933">200, deploy queued</text></svg>

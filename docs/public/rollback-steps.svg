@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 980 290" width="980" height="290" role="img" font-family="Inter,Helvetica,Arial,sans-serif"><title>A deploy and a rollback</title><defs><marker id="a" markerWidth="10" markerHeight="10" refX="8" refY="4" orient="auto"><path d="M0,0 L9,4 L0,8 z" fill="#1f2933"/></marker></defs><rect width="980" height="290" rx="12" fill="#ffffff"/><text x="20" y="60" font-size="15" text-anchor="start" fill="#1f2933" font-weight="600">Deploy</text>
+<rect x="130" y="30" width="122" height="50" rx="8" fill="#f1f3f5" stroke="#6b7280" stroke-width="1.6"/>
+<text x="191.0" y="60.04" font-size="14" text-anchor="middle" fill="#1f2933">queue</text>
+<polyline points="252,55 268,55" fill="none" stroke="#1f2933" stroke-width="1.5" marker-end="url(#a)"/>
+<rect x="270" y="30" width="122" height="50" rx="8" fill="#e7f1fd" stroke="#2f6fb5" stroke-width="1.6"/>
+<text x="331.0" y="60.04" font-size="14" text-anchor="middle" fill="#1f2933">fetch</text>
+<polyline points="392,55 408,55" fill="none" stroke="#1f2933" stroke-width="1.5" marker-end="url(#a)"/>
+<rect x="410" y="30" width="122" height="50" rx="8" fill="#e7f1fd" stroke="#2f6fb5" stroke-width="1.6"/>
+<text x="471.0" y="60.04" font-size="14" text-anchor="middle" fill="#1f2933">check</text>
+<polyline points="532,55 548,55" fill="none" stroke="#1f2933" stroke-width="1.5" marker-end="url(#a)"/>
+<rect x="550" y="30" width="122" height="50" rx="8" fill="#e7f1fd" stroke="#2f6fb5" stroke-width="1.6"/>
+<text x="611.0" y="60.04" font-size="14" text-anchor="middle" fill="#1f2933">build</text>
+<polyline points="672,55 688,55" fill="none" stroke="#1f2933" stroke-width="1.5" marker-end="url(#a)"/>
+<rect x="690" y="30" width="122" height="50" rx="8" fill="#fff6da" stroke="#a87b00" stroke-width="1.6"/>
+<text x="751.0" y="60.04" font-size="14" text-anchor="middle" fill="#1f2933">replace</text>
+<polyline points="812,55 828,55" fill="none" stroke="#1f2933" stroke-width="1.5" marker-end="url(#a)"/>
+<rect x="830" y="30" width="122" height="50" rx="8" fill="#e4f6ea" stroke="#2b8a4b" stroke-width="1.6"/>
+<text x="891.0" y="60.04" font-size="14" text-anchor="middle" fill="#1f2933">save result</text>
+<text x="20" y="170" font-size="15" text-anchor="start" fill="#1f2933" font-weight="600">Rollback</text>
+<rect x="130" y="140" width="122" height="50" rx="8" fill="#f1f3f5" stroke="#6b7280" stroke-width="1.6"/>
+<text x="191.0" y="170.04" font-size="14" text-anchor="middle" fill="#1f2933">queue</text>
+<polyline points="252,165 268,165" fill="none" stroke="#1f2933" stroke-width="1.5" marker-end="url(#a)"/>
+<rect x="270" y="140" width="122" height="50" rx="8" fill="#f0eafd" stroke="#6b4fc0" stroke-width="1.6"/>
+<text x="331.0" y="170.04" font-size="14" text-anchor="middle" fill="#1f2933">find image</text>
+<polyline points="392,165 408,165" fill="none" stroke="#1f2933" stroke-width="1.5" marker-end="url(#a)"/>
+<rect x="410" y="140" width="122" height="50" rx="8" fill="#f1f3f5" stroke="#6b7280" stroke-width="1.6" stroke-dasharray="6 5"/>
+<text x="471.0" y="170.04" font-size="14" text-anchor="middle" fill="#1f2933">skipped</text>
+<polyline points="532,165 548,165" fill="none" stroke="#1f2933" stroke-width="1.5" marker-end="url(#a)"/>
+<rect x="550" y="140" width="122" height="50" rx="8" fill="#f1f3f5" stroke="#6b7280" stroke-width="1.6" stroke-dasharray="6 5"/>
+<text x="611.0" y="170.04" font-size="14" text-anchor="middle" fill="#1f2933">skipped</text>
+<polyline points="672,165 688,165" fill="none" stroke="#1f2933" stroke-width="1.5" marker-end="url(#a)"/>
+<rect x="690" y="140" width="122" height="50" rx="8" fill="#fff6da" stroke="#a87b00" stroke-width="1.6"/>
+<text x="751.0" y="170.04" font-size="14" text-anchor="middle" fill="#1f2933">replace</text>
+<polyline points="812,165 828,165" fill="none" stroke="#1f2933" stroke-width="1.5" marker-end="url(#a)"/>
+<rect x="830" y="140" width="122" height="50" rx="8" fill="#e4f6ea" stroke="#2b8a4b" stroke-width="1.6"/>
+<text x="891.0" y="170.04" font-size="14" text-anchor="middle" fill="#1f2933">save result</text>
+<text x="490" y="240" font-size="14" text-anchor="middle" fill="#52606d">A rollback is a deploy that starts from an image that already exists.</text>
+<text x="490" y="259" font-size="14" text-anchor="middle" fill="#52606d">It takes seconds, and it cannot fail because of the code, the network or the build.</text></svg>

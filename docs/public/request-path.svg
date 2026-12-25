@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 260" width="960" height="260" role="img" font-family="Inter,Helvetica,Arial,sans-serif"><title>The way of a request</title><defs><marker id="a" markerWidth="10" markerHeight="10" refX="8" refY="4" orient="auto"><path d="M0,0 L9,4 L0,8 z" fill="#1f2933"/></marker></defs><rect width="960" height="260" rx="12" fill="#ffffff"/><rect x="25" y="40" width="150" height="66" rx="8" fill="#f1f3f5" stroke="#6b7280" stroke-width="1.6"/>
+<text x="100.0" y="68.54" font-size="14" text-anchor="middle" fill="#1f2933">log</text>
+<text x="100.0" y="87.54" font-size="14" text-anchor="middle" fill="#1f2933">the request</text>
+<polyline points="175,73 211,73" fill="none" stroke="#1f2933" stroke-width="1.8" marker-end="url(#a)"/>
+<rect x="213" y="40" width="150" height="66" rx="8" fill="#fff6da" stroke="#a87b00" stroke-width="1.6"/>
+<text x="288.0" y="68.54" font-size="14" text-anchor="middle" fill="#1f2933">check</text>
+<text x="288.0" y="87.54" font-size="14" text-anchor="middle" fill="#1f2933">the token</text>
+<polyline points="363,73 399,73" fill="none" stroke="#1f2933" stroke-width="1.8" marker-end="url(#a)"/>
+<polyline points="288,106 288,150" fill="none" stroke="#c23b3b" stroke-width="1.8" stroke-dasharray="6 5" marker-end="url(#a)"/>
+<rect x="223" y="152" width="130" height="42" rx="8" fill="#fdeaea" stroke="#c23b3b" stroke-width="1.6"/>
+<text x="288.0" y="178.04" font-size="14" text-anchor="middle" fill="#1f2933">401</text>
+<rect x="401" y="40" width="150" height="66" rx="8" fill="#e7f1fd" stroke="#2f6fb5" stroke-width="1.6"/>
+<text x="476.0" y="68.54" font-size="14" text-anchor="middle" fill="#1f2933">handler</text>
+<text x="476.0" y="87.54" font-size="14" text-anchor="middle" fill="#1f2933">reads the JSON</text>
+<polyline points="551,73 587,73" fill="none" stroke="#1f2933" stroke-width="1.8" marker-end="url(#a)"/>
+<polyline points="476,106 476,150" fill="none" stroke="#c23b3b" stroke-width="1.8" stroke-dasharray="6 5" marker-end="url(#a)"/>
+<rect x="411" y="152" width="130" height="42" rx="8" fill="#fdeaea" stroke="#c23b3b" stroke-width="1.6"/>
+<text x="476.0" y="178.04" font-size="14" text-anchor="middle" fill="#1f2933">400, 422</text>
+<rect x="589" y="40" width="150" height="66" rx="8" fill="#e7f1fd" stroke="#2f6fb5" stroke-width="1.6"/>
+<text x="664.0" y="68.54" font-size="14" text-anchor="middle" fill="#1f2933">service</text>
+<text x="664.0" y="87.54" font-size="14" text-anchor="middle" fill="#1f2933">decides</text>
+<polyline points="739,73 775,73" fill="none" stroke="#1f2933" stroke-width="1.8" marker-end="url(#a)"/>
+<polyline points="664,106 664,150" fill="none" stroke="#c23b3b" stroke-width="1.8" stroke-dasharray="6 5" marker-end="url(#a)"/>
+<rect x="599" y="152" width="130" height="42" rx="8" fill="#fdeaea" stroke="#c23b3b" stroke-width="1.6"/>
+<text x="664.0" y="178.04" font-size="14" text-anchor="middle" fill="#1f2933">400, 404, 409</text>
+<rect x="777" y="40" width="150" height="66" rx="8" fill="#e4f6ea" stroke="#2b8a4b" stroke-width="1.6"/>
+<text x="852.0" y="68.54" font-size="14" text-anchor="middle" fill="#1f2933">repository</text>
+<text x="852.0" y="87.54" font-size="14" text-anchor="middle" fill="#1f2933">runs the SQL</text>
+<polyline points="852,106 852,150" fill="none" stroke="#c23b3b" stroke-width="1.8" stroke-dasharray="6 5" marker-end="url(#a)"/>
+<rect x="787" y="152" width="130" height="42" rx="8" fill="#fdeaea" stroke="#c23b3b" stroke-width="1.6"/>
+<text x="852.0" y="178.04" font-size="14" text-anchor="middle" fill="#1f2933">409, 500</text>
+<text x="480" y="232" font-size="14" text-anchor="middle" fill="#52606d">Each check stops the request as early as it can. Later steps never see a request that failed before them.</text></svg>

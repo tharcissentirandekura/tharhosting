@@ -1,0 +1,61 @@
+<svg viewBox="0 0 900 620" xmlns="http://www.w3.org/2000/svg" font-family="Segoe Print, Bradley Hand, Comic Sans MS, cursive">
+  <defs>
+    <filter id="sketch1" x="-5%" y="-5%" width="110%" height="110%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.018" numOctaves="2" seed="7" result="noise"/>
+      <feDisplacementMap in="SourceGraphic" in2="noise" scale="4"/>
+    </filter>
+    <marker id="arrow1" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto">
+      <path d="M0,0 L8,3 L0,6" fill="none" stroke="currentColor" stroke-width="1.5"/>
+    </marker>
+  </defs>
+
+  <style>
+    .box { fill: none; stroke: currentColor; stroke-width: 2.5; }
+    .fill-blue { fill:#74c0fc; fill-opacity:0.18; }
+    .fill-yellow { fill:#ffd43b; fill-opacity:0.18; }
+    .fill-green { fill:#69db7c; fill-opacity:0.18; }
+    .fill-red { fill:#ffa8a8; fill-opacity:0.18; }
+    .lbl { fill: currentColor; font-size: 17px; }
+    .small { fill: currentColor; font-size: 13px; opacity: 0.75; }
+    .arrow { stroke: currentColor; stroke-width: 2; fill:none; marker-end: url(#arrow1); }
+  </style>
+
+  <text x="450" y="30" text-anchor="middle" class="lbl" font-size="22">tharhosting — current deploy path</text>
+
+  <g filter="url(#sketch1)">
+    <rect x="330" y="55" width="240" height="55" rx="10" class="box fill-yellow"/>
+    <rect x="330" y="150" width="240" height="55" rx="10" class="box fill-blue"/>
+    <rect x="330" y="245" width="240" height="55" rx="10" class="box fill-blue"/>
+    <rect x="330" y="340" width="240" height="55" rx="10" class="box fill-green"/>
+    <rect x="330" y="435" width="240" height="55" rx="10" class="box fill-green"/>
+    <rect x="330" y="530" width="240" height="55" rx="10" class="box fill-red"/>
+
+    <rect x="40" y="245" width="220" height="90" rx="10" class="box fill-yellow"/>
+    <rect x="640" y="340" width="220" height="60" rx="10" class="box fill-red"/>
+
+    <path class="arrow" d="M450,110 L450,150"/>
+    <path class="arrow" d="M450,205 L450,245"/>
+    <path class="arrow" d="M450,300 L450,340"/>
+    <path class="arrow" d="M450,395 L450,435"/>
+    <path class="arrow" d="M450,490 L450,530"/>
+    <path class="arrow" d="M330,275 L260,275"/>
+    <path class="arrow" d="M570,370 L640,370"/>
+  </g>
+
+  <text x="450" y="88" text-anchor="middle" class="lbl">GitHub webhook / manual trigger</text>
+  <text x="450" y="183" text-anchor="middle" class="lbl">Axum API (routes/deployments.rs)</text>
+  <text x="450" y="278" text-anchor="middle" class="lbl">DeploymentService.start()</text>
+  <text x="450" y="330" text-anchor="middle" class="small">tokio::spawn — fire and forget, no queue</text>
+  <text x="450" y="373" text-anchor="middle" class="lbl">docker build (image per deploy-id)</text>
+  <text x="450" y="468" text-anchor="middle" class="lbl">remove old container → run new one</text>
+  <text x="450" y="520" text-anchor="middle" class="small">no health check before this is called done</text>
+  <text x="450" y="563" text-anchor="middle" class="lbl">mark deployment Succeeded</text>
+
+  <text x="150" y="275" text-anchor="middle" class="lbl">SQLite</text>
+  <text x="150" y="295" text-anchor="middle" class="small">apps, deployments</text>
+  <text x="150" y="313" text-anchor="middle" class="small">env stored as plaintext JSON</text>
+
+  <text x="750" y="368" text-anchor="middle" class="lbl">log file</text>
+  <text x="750" y="386" text-anchor="middle" class="small">data/logs/&lt;id&gt;.log</text>
+
+</svg>

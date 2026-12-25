@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 560" width="1000" height="560" role="img" font-family="Inter,Helvetica,Arial,sans-serif"><title>The parts of tharhosting</title><defs><marker id="a" markerWidth="10" markerHeight="10" refX="8" refY="4" orient="auto"><path d="M0,0 L9,4 L0,8 z" fill="#1f2933"/></marker></defs><rect width="1000" height="560" rx="12" fill="#ffffff"/><rect x="185" y="30" width="600" height="410" rx="12" fill="#f1f3f5" stroke="#6b7280" stroke-dasharray="6 5"/>
+<text x="200" y="54" font-size="14" text-anchor="start" fill="#52606d">one tharhosting process</text>
+<rect x="15" y="110" width="130" height="54" rx="8" fill="#f0eafd" stroke="#6b4fc0" stroke-width="1.6"/>
+<text x="80.0" y="132.54" font-size="14" text-anchor="middle" fill="#1f2933">you</text>
+<text x="80.0" y="151.54" font-size="14" text-anchor="middle" fill="#1f2933">HTTP API</text>
+<rect x="15" y="200" width="130" height="54" rx="8" fill="#f0eafd" stroke="#6b4fc0" stroke-width="1.6"/>
+<text x="80.0" y="222.54" font-size="14" text-anchor="middle" fill="#1f2933">GitHub</text>
+<text x="80.0" y="241.54" font-size="14" text-anchor="middle" fill="#1f2933">push webhook</text>
+<text x="215" y="108" font-size="15" text-anchor="start" fill="#1f2933" font-weight="600">Accepts work</text>
+<text x="215" y="278" font-size="15" text-anchor="start" fill="#1f2933" font-weight="600">Does the work</text>
+<rect x="215" y="125" width="140" height="70" rx="8" fill="#e7f1fd" stroke="#2f6fb5" stroke-width="1.6"/>
+<text x="285.0" y="165.76" font-size="16" text-anchor="middle" fill="#1f2933" font-weight="600">api</text>
+<rect x="400" y="125" width="140" height="70" rx="8" fill="#e7f1fd" stroke="#2f6fb5" stroke-width="1.6"/>
+<text x="470.0" y="165.76" font-size="16" text-anchor="middle" fill="#1f2933" font-weight="600">services</text>
+<rect x="610" y="125" width="140" height="70" rx="8" fill="#fff6da" stroke="#a87b00" stroke-width="1.6"/>
+<text x="680.0" y="165.76" font-size="16" text-anchor="middle" fill="#1f2933" font-weight="600">db</text>
+<rect x="610" y="295" width="140" height="70" rx="8" fill="#e4f6ea" stroke="#2b8a4b" stroke-width="1.6"/>
+<text x="680.0" y="335.76" font-size="16" text-anchor="middle" fill="#1f2933" font-weight="600">worker</text>
+<rect x="400" y="295" width="140" height="70" rx="8" fill="#e4f6ea" stroke="#2b8a4b" stroke-width="1.6"/>
+<text x="470.0" y="335.76" font-size="16" text-anchor="middle" fill="#1f2933" font-weight="600">deployer</text>
+<rect x="215" y="295" width="140" height="70" rx="8" fill="#e4f6ea" stroke="#2b8a4b" stroke-width="1.6"/>
+<text x="285.0" y="335.76" font-size="16" text-anchor="middle" fill="#1f2933" font-weight="600">tools</text>
+<rect x="840" y="125" width="145" height="70" rx="8" fill="#fff6da" stroke="#a87b00" stroke-width="1.6"/>
+<text x="912.5" y="146.68" font-size="13" text-anchor="middle" fill="#1f2933">SQLite</text>
+<text x="912.5" y="164.68" font-size="13" text-anchor="middle" fill="#1f2933">apps, deployments,</text>
+<text x="912.5" y="182.68" font-size="13" text-anchor="middle" fill="#1f2933">jobs</text>
+<rect x="840" y="295" width="145" height="70" rx="8" fill="#fff6da" stroke="#a87b00" stroke-width="1.6"/>
+<text x="912.5" y="325.68" font-size="13" text-anchor="middle" fill="#1f2933">data folder</text>
+<text x="912.5" y="343.68" font-size="13" text-anchor="middle" fill="#1f2933">checkouts, logs</text>
+<rect x="215" y="480" width="140" height="56" rx="8" fill="#f0eafd" stroke="#6b4fc0" stroke-width="1.6"/>
+<text x="285.0" y="503.53999999999996" font-size="14" text-anchor="middle" fill="#1f2933">git, GitHub</text>
+<text x="285.0" y="522.54" font-size="14" text-anchor="middle" fill="#1f2933">and Docker</text>
+<polyline points="145,137 213,150" fill="none" stroke="#1f2933" stroke-width="1.8" marker-end="url(#a)"/>
+<polyline points="145,227 213,180" fill="none" stroke="#1f2933" stroke-width="1.8" marker-end="url(#a)"/>
+<polyline points="355,160 398,160" fill="none" stroke="#1f2933" stroke-width="1.8" marker-end="url(#a)"/>
+<polyline points="540,160 608,160" fill="none" stroke="#1f2933" stroke-width="1.8" marker-end="url(#a)"/>
+<polyline points="750,160 838,160" fill="none" stroke="#1f2933" stroke-width="1.8" marker-end="url(#a)"/>
+<polyline points="680,295 680,197" fill="none" stroke="#1f2933" stroke-width="1.8" marker-end="url(#a)"/>
+<text x="690" y="250" font-size="13" text-anchor="start" fill="#1f2933">claims jobs,</text>
+<text x="690" y="268" font-size="13" text-anchor="start" fill="#1f2933">saves results</text>
+<polyline points="610,330 542,330" fill="none" stroke="#1f2933" stroke-width="1.8" marker-end="url(#a)"/>
+<polyline points="400,330 357,330" fill="none" stroke="#1f2933" stroke-width="1.8" marker-end="url(#a)"/>
+<polyline points="285,365 285,478" fill="none" stroke="#1f2933" stroke-width="1.8" marker-end="url(#a)"/>
+<polyline points="750,330 838,330" fill="none" stroke="#1f2933" stroke-width="1.8" marker-end="url(#a)"/></svg>

@@ -1,0 +1,14 @@
+{
+  "name": "tharhosting-planning-viewer",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "reference": "node scripts/reference.mjs",
+    "dev": "npm run reference && vitepress dev",
+    "build": "npm run reference && vitepress build",
+    "preview": "vitepress preview"
+  },
+  "devDependencies": {
+    "vitepress": "^1.5.0"
+  }
+}

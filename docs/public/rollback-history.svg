@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 980 330" width="980" height="330" role="img" font-family="Inter,Helvetica,Arial,sans-serif"><title>Rolling back adds to the history</title><defs><marker id="a" markerWidth="10" markerHeight="10" refX="8" refY="4" orient="auto"><path d="M0,0 L9,4 L0,8 z" fill="#1f2933"/></marker></defs><rect width="980" height="330" rx="12" fill="#ffffff"/><rect x="60" y="40" width="220" height="64" rx="8" fill="#e4f6ea" stroke="#2b8a4b" stroke-width="1.6"/>
+<text x="170.0" y="67.54" font-size="14" text-anchor="middle" fill="#1f2933">deployment 1</text>
+<text x="170.0" y="86.54" font-size="14" text-anchor="middle" fill="#1f2933">succeeded</text>
+<polyline points="280,72 368,72" fill="none" stroke="#1f2933" stroke-width="1.8" marker-end="url(#a)"/>
+<rect x="370" y="40" width="220" height="64" rx="8" fill="#fdeaea" stroke="#c23b3b" stroke-width="1.6"/>
+<text x="480.0" y="67.54" font-size="14" text-anchor="middle" fill="#1f2933">deployment 2</text>
+<text x="480.0" y="86.54" font-size="14" text-anchor="middle" fill="#1f2933">succeeded, but broken</text>
+<polyline points="590,72 678,72" fill="none" stroke="#1f2933" stroke-width="1.8" marker-end="url(#a)"/>
+<rect x="680" y="40" width="220" height="64" rx="8" fill="#e4f6ea" stroke="#2b8a4b" stroke-width="1.6"/>
+<text x="790.0" y="67.54" font-size="14" text-anchor="middle" fill="#1f2933">deployment 3</text>
+<text x="790.0" y="86.54" font-size="14" text-anchor="middle" fill="#1f2933">rollback of 1</text>
+<rect x="60" y="185" width="220" height="60" rx="8" fill="#e7f1fd" stroke="#2f6fb5" stroke-width="1.6"/>
+<text x="170.0" y="220.04" font-size="14" text-anchor="middle" fill="#1f2933">image hello:aaa</text>
+<rect x="370" y="185" width="220" height="60" rx="8" fill="#f1f3f5" stroke="#6b7280" stroke-width="1.6"/>
+<text x="480.0" y="220.04" font-size="14" text-anchor="middle" fill="#1f2933">image hello:bbb</text>
+<polyline points="170,104 170,183" fill="none" stroke="#1f2933" stroke-width="1.8" marker-end="url(#a)"/>
+<text x="182" y="150" font-size="13" text-anchor="start" fill="#1f2933">built</text>
+<polyline points="480,104 480,183" fill="none" stroke="#1f2933" stroke-width="1.8" marker-end="url(#a)"/>
+<text x="492" y="150" font-size="13" text-anchor="start" fill="#1f2933">built</text>
+<polyline points="790,104 790,275 170,275 170,247" fill="none" stroke="#2b8a4b" stroke-width="1.8" stroke-dasharray="6 5" marker-end="url(#a)"/>
+<text x="610" y="268" font-size="13" text-anchor="middle" fill="#1f2933">uses it again</text>
+<text x="490" y="310" font-size="14" text-anchor="middle" fill="#52606d">Deployment 1 is never changed. The history shows what really happened, in order.</text></svg>

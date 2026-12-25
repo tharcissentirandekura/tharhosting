@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 980 300" width="980" height="300" role="img" font-family="Inter,Helvetica,Arial,sans-serif"><title>One deploy, seen in three places</title><defs><marker id="a" markerWidth="10" markerHeight="10" refX="8" refY="4" orient="auto"><path d="M0,0 L9,4 L0,8 z" fill="#1f2933"/></marker></defs><rect width="980" height="300" rx="12" fill="#ffffff"/><polyline points="130,38 130,232" fill="none" stroke="#b8c0c9" stroke-width="1.2" stroke-dasharray="6 5"/>
+<text x="134" y="30" font-size="13" text-anchor="start" fill="#52606d">request</text>
+<polyline points="290,38 290,232" fill="none" stroke="#b8c0c9" stroke-width="1.2" stroke-dasharray="6 5"/>
+<text x="294" y="30" font-size="13" text-anchor="start" fill="#52606d">worker takes it</text>
+<polyline points="430,38 430,232" fill="none" stroke="#b8c0c9" stroke-width="1.2" stroke-dasharray="6 5"/>
+<text x="434" y="30" font-size="13" text-anchor="start" fill="#52606d">app is free</text>
+<polyline points="700,38 700,232" fill="none" stroke="#b8c0c9" stroke-width="1.2" stroke-dasharray="6 5"/>
+<text x="704" y="30" font-size="13" text-anchor="start" fill="#52606d">result saved</text>
+<text x="20" y="77" font-size="15" text-anchor="start" fill="#1f2933" font-weight="600">job</text>
+<rect x="133" y="50" width="154" height="44" rx="8" fill="#f1f3f5" stroke="#6b7280" stroke-width="1.6"/>
+<text x="210.0" y="77.04" font-size="14" text-anchor="middle" fill="#1f2933">queued</text>
+<rect x="293" y="50" width="134" height="44" rx="8" fill="#fff6da" stroke="#a87b00" stroke-width="1.6"/>
+<text x="360.0" y="77.04" font-size="14" text-anchor="middle" fill="#1f2933">claimed</text>
+<rect x="433" y="50" width="264" height="44" rx="8" fill="#e7f1fd" stroke="#2f6fb5" stroke-width="1.6"/>
+<text x="565.0" y="77.04" font-size="14" text-anchor="middle" fill="#1f2933">running</text>
+<rect x="703" y="50" width="254" height="44" rx="8" fill="#e4f6ea" stroke="#2b8a4b" stroke-width="1.6"/>
+<text x="830.0" y="77.04" font-size="14" text-anchor="middle" fill="#1f2933">finished</text>
+<text x="20" y="142" font-size="15" text-anchor="start" fill="#1f2933" font-weight="600">deployment</text>
+<rect x="133" y="115" width="294" height="44" rx="8" fill="#f1f3f5" stroke="#6b7280" stroke-width="1.6"/>
+<text x="280.0" y="142.04" font-size="14" text-anchor="middle" fill="#1f2933">queued</text>
+<rect x="433" y="115" width="264" height="44" rx="8" fill="#e7f1fd" stroke="#2f6fb5" stroke-width="1.6"/>
+<text x="565.0" y="142.04" font-size="14" text-anchor="middle" fill="#1f2933">building</text>
+<rect x="703" y="115" width="254" height="44" rx="8" fill="#e4f6ea" stroke="#2b8a4b" stroke-width="1.6"/>
+<text x="830.0" y="142.04" font-size="14" text-anchor="middle" fill="#1f2933">succeeded</text>
+<text x="20" y="207" font-size="15" text-anchor="start" fill="#1f2933" font-weight="600">app</text>
+<rect x="133" y="180" width="564" height="44" rx="8" fill="#e7f1fd" stroke="#2f6fb5" stroke-width="1.6"/>
+<text x="415.0" y="207.04" font-size="14" text-anchor="middle" fill="#1f2933">deploying</text>
+<rect x="703" y="180" width="254" height="44" rx="8" fill="#e4f6ea" stroke="#2b8a4b" stroke-width="1.6"/>
+<text x="830.0" y="207.04" font-size="14" text-anchor="middle" fill="#1f2933">running</text>
+<text x="490" y="272" font-size="14" text-anchor="middle" fill="#52606d">All three change together at the end, in one transaction.</text></svg>

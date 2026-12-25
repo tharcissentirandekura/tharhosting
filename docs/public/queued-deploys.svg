@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 310" width="960" height="310" role="img" font-family="Inter,Helvetica,Arial,sans-serif"><title>Two deploys of the same app</title><defs><marker id="a" markerWidth="10" markerHeight="10" refX="8" refY="4" orient="auto"><path d="M0,0 L9,4 L0,8 z" fill="#1f2933"/></marker></defs><rect width="960" height="310" rx="12" fill="#ffffff"/><text x="20" y="52" font-size="14" text-anchor="start" fill="#1f2933">Deploy 1</text>
+<text x="20" y="122" font-size="14" text-anchor="start" fill="#1f2933">Deploy 2</text>
+<text x="20" y="222" font-size="14" text-anchor="start" fill="#1f2933">App status</text>
+<rect x="120" y="25" width="110" height="44" rx="8" fill="#f1f3f5" stroke="#6b7280" stroke-width="1.6"/>
+<text x="175.0" y="52.04" font-size="14" text-anchor="middle" fill="#1f2933">queued</text>
+<rect x="235" y="25" width="230" height="44" rx="8" fill="#e7f1fd" stroke="#2f6fb5" stroke-width="1.6"/>
+<text x="350.0" y="52.04" font-size="14" text-anchor="middle" fill="#1f2933">building</text>
+<rect x="470" y="25" width="130" height="44" rx="8" fill="#e4f6ea" stroke="#2b8a4b" stroke-width="1.6"/>
+<text x="535.0" y="52.04" font-size="14" text-anchor="middle" fill="#1f2933">succeeded</text>
+<rect x="180" y="95" width="285" height="44" rx="8" fill="#f1f3f5" stroke="#6b7280" stroke-width="1.6"/>
+<text x="322.5" y="122.04" font-size="14" text-anchor="middle" fill="#1f2933">queued: go back to &quot;deploying&quot;?</text>
+<rect x="470" y="95" width="140" height="44" rx="8" fill="#fff6da" stroke="#a87b00" stroke-width="1.6"/>
+<text x="540.0" y="122.04" font-size="14" text-anchor="middle" fill="#1f2933">&quot;running&quot;</text>
+<rect x="615" y="95" width="150" height="44" rx="8" fill="#e7f1fd" stroke="#2f6fb5" stroke-width="1.6"/>
+<text x="690.0" y="122.04" font-size="14" text-anchor="middle" fill="#1f2933">building</text>
+<rect x="770" y="95" width="160" height="44" rx="8" fill="#fdeaea" stroke="#c23b3b" stroke-width="1.6"/>
+<text x="850.0" y="122.04" font-size="14" text-anchor="middle" fill="#1f2933">build failed</text>
+<rect x="120" y="195" width="645" height="44" rx="8" fill="#e7f1fd" stroke="#2f6fb5" stroke-width="1.6"/>
+<text x="442.5" y="222.04" font-size="14" text-anchor="middle" fill="#1f2933">deploying</text>
+<rect x="770" y="195" width="160" height="44" rx="8" fill="#e4f6ea" stroke="#2b8a4b" stroke-width="1.6"/>
+<text x="850.0" y="222.04" font-size="14" text-anchor="middle" fill="#1f2933">running</text>
+<polyline points="500,69 500,93" fill="none" stroke="#1f2933" stroke-width="1.8" marker-end="url(#a)"/>
+<text x="622" y="84" font-size="13" text-anchor="start" fill="#52606d">tells it how the app was left</text>
+<text x="480" y="285" font-size="14" text-anchor="middle" fill="#52606d">Deploy 2 failed before touching the container, so the version from deploy 1 is still running.</text></svg>

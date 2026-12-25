@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 980 290" width="980" height="290" role="img" font-family="Inter,Helvetica,Arial,sans-serif"><title>What happens at the limit</title><defs><marker id="a" markerWidth="10" markerHeight="10" refX="8" refY="4" orient="auto"><path d="M0,0 L9,4 L0,8 z" fill="#1f2933"/></marker></defs><rect width="980" height="290" rx="12" fill="#ffffff"/><rect x="20" y="40" width="220" height="64" rx="8" fill="#e7f1fd" stroke="#2f6fb5" stroke-width="1.6"/>
+<text x="130.0" y="67.54" font-size="14" text-anchor="middle" fill="#1f2933">memory</text>
+<text x="130.0" y="86.54" font-size="14" text-anchor="middle" fill="#1f2933">uses more than allowed</text>
+<polyline points="240,72 268,72" fill="none" stroke="#1f2933" stroke-width="1.8" marker-end="url(#a)"/>
+<rect x="270" y="40" width="220" height="64" rx="8" fill="#f1f3f5" stroke="#6b7280" stroke-width="1.6"/>
+<text x="380.0" y="77.04" font-size="14" text-anchor="middle" fill="#1f2933">cannot be taken back</text>
+<polyline points="490,72 518,72" fill="none" stroke="#1f2933" stroke-width="1.8" marker-end="url(#a)"/>
+<rect x="520" y="40" width="220" height="64" rx="8" fill="#fdeaea" stroke="#c23b3b" stroke-width="1.6"/>
+<text x="630.0" y="67.54" font-size="14" text-anchor="middle" fill="#1f2933">the app is killed</text>
+<text x="630.0" y="86.54" font-size="14" text-anchor="middle" fill="#1f2933">exit code 137</text>
+<polyline points="740,72 768,72" fill="none" stroke="#1f2933" stroke-width="1.8" marker-end="url(#a)"/>
+<rect x="770" y="40" width="190" height="64" rx="8" fill="#f1f3f5" stroke="#6b7280" stroke-width="1.6"/>
+<text x="865.0" y="77.04" font-size="14" text-anchor="middle" fill="#1f2933">Docker restarts it</text>
+<rect x="20" y="150" width="220" height="64" rx="8" fill="#e7f1fd" stroke="#2f6fb5" stroke-width="1.6"/>
+<text x="130.0" y="177.54" font-size="14" text-anchor="middle" fill="#1f2933">CPU</text>
+<text x="130.0" y="196.54" font-size="14" text-anchor="middle" fill="#1f2933">wants more than allowed</text>
+<polyline points="240,182 268,182" fill="none" stroke="#1f2933" stroke-width="1.8" marker-end="url(#a)"/>
+<rect x="270" y="150" width="220" height="64" rx="8" fill="#f1f3f5" stroke="#6b7280" stroke-width="1.6"/>
+<text x="380.0" y="187.04" font-size="14" text-anchor="middle" fill="#1f2933">can be shared out in time</text>
+<polyline points="490,182 518,182" fill="none" stroke="#1f2933" stroke-width="1.8" marker-end="url(#a)"/>
+<rect x="520" y="150" width="220" height="64" rx="8" fill="#fff6da" stroke="#a87b00" stroke-width="1.6"/>
+<text x="630.0" y="187.04" font-size="14" text-anchor="middle" fill="#1f2933">the app gets slower</text>
+<polyline points="740,182 768,182" fill="none" stroke="#1f2933" stroke-width="1.8" marker-end="url(#a)"/>
+<rect x="770" y="150" width="190" height="64" rx="8" fill="#f1f3f5" stroke="#6b7280" stroke-width="1.6"/>
+<text x="865.0" y="187.04" font-size="14" text-anchor="middle" fill="#1f2933">nothing crashes</text>
+<text x="490" y="262" font-size="14" text-anchor="middle" fill="#52606d">So a memory limit that is too low breaks an app, while a CPU limit that is too low only slows it down.</text></svg>

@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 980 300" width="980" height="300" role="img" font-family="Inter,Helvetica,Arial,sans-serif"><title>What happens to each migration at startup</title><defs><marker id="a" markerWidth="10" markerHeight="10" refX="8" refY="4" orient="auto"><path d="M0,0 L9,4 L0,8 z" fill="#1f2933"/></marker></defs><rect width="980" height="300" rx="12" fill="#ffffff"/><rect x="20" y="110" width="190" height="60" rx="8" fill="#e7f1fd" stroke="#2f6fb5" stroke-width="1.6"/>
+<text x="115.0" y="135.54" font-size="14" text-anchor="middle" fill="#1f2933">a migration built</text>
+<text x="115.0" y="154.54" font-size="14" text-anchor="middle" fill="#1f2933">into the program</text>
+<polyline points="210,140 258,140" fill="none" stroke="#1f2933" stroke-width="1.8" marker-end="url(#a)"/>
+<polygon points="370,90.0 480.0,140 370,190.0 260.0,140" fill="#fff6da" stroke="#a87b00" stroke-width="1.6"/>
+<text x="370" y="135" font-size="15" text-anchor="middle" fill="#1f2933">Already applied</text>
+<text x="370" y="155" font-size="15" text-anchor="middle" fill="#1f2933">to this database?</text>
+<polyline points="480,140 548,140" fill="none" stroke="#1f2933" stroke-width="1.8" marker-end="url(#a)"/>
+<text x="514" y="130" font-size="14" text-anchor="middle" fill="#1f2933">yes</text>
+<polygon points="660,90.0 770.0,140 660,190.0 550.0,140" fill="#fff6da" stroke="#a87b00" stroke-width="1.6"/>
+<text x="660" y="135" font-size="15" text-anchor="middle" fill="#1f2933">Same checksum</text>
+<text x="660" y="155" font-size="15" text-anchor="middle" fill="#1f2933">as then?</text>
+<polyline points="770,140 818,140" fill="none" stroke="#1f2933" stroke-width="1.8" marker-end="url(#a)"/>
+<text x="794" y="130" font-size="14" text-anchor="middle" fill="#1f2933">yes</text>
+<rect x="820" y="112" width="145" height="56" rx="8" fill="#f1f3f5" stroke="#6b7280" stroke-width="1.6"/>
+<text x="892.5" y="145.4" font-size="15" text-anchor="middle" fill="#1f2933">skip it</text>
+<polyline points="370,190 370,228" fill="none" stroke="#1f2933" stroke-width="1.8" marker-end="url(#a)"/>
+<text x="388" y="214" font-size="14" text-anchor="middle" fill="#1f2933">no</text>
+<rect x="280" y="230" width="180" height="50" rx="8" fill="#e4f6ea" stroke="#2b8a4b" stroke-width="1.6"/>
+<text x="370.0" y="260.04" font-size="14" text-anchor="middle" fill="#1f2933">run it, remember it</text>
+<polyline points="660,190 660,228" fill="none" stroke="#1f2933" stroke-width="1.8" marker-end="url(#a)"/>
+<text x="678" y="214" font-size="14" text-anchor="middle" fill="#1f2933">no</text>
+<rect x="555" y="230" width="210" height="50" rx="8" fill="#fdeaea" stroke="#c23b3b" stroke-width="1.6"/>
+<text x="660.0" y="260.04" font-size="14" text-anchor="middle" fill="#1f2933">the server does not start</text></svg>
