@@ -12,6 +12,10 @@ pub struct AppOperationCoordinator {
     active: Arc<Mutex<HashSet<Uuid>>>,
 }
 
+/**
+ * Exclusive access to one application, released when dropped. Get one from
+ * [`AppOperationCoordinator::try_acquire`].
+ */
 #[must_use]
 pub struct OperationPermit {
     app_id: Uuid,

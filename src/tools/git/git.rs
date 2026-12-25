@@ -16,6 +16,9 @@ use crate::domain::repository::{normalize_repo_url, redact_credentials};
 use crate::tools::GithubApp;
 use crate::tools::process::capture_stdout;
 
+/**
+ * Gets the code of apps. Cheap to clone.
+ */
 #[derive(Clone)]
 pub struct GitClient {
     bin: String,
