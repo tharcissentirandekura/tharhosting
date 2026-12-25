@@ -4,8 +4,10 @@ pub mod apps;
 pub mod coordinator;
 pub mod deployer;
 pub mod deployments;
+pub mod jobs;
 
 pub use apps::AppService;
 pub use coordinator::{AppOperationCoordinator, OperationPermit};
 pub use deployer::{DeployFailure, Deployer, Release};
 pub use deployments::DeploymentService;
+pub use jobs::JobService;

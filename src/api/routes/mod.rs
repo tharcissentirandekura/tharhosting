@@ -6,11 +6,13 @@
  * - `apps`: app records (list, get, create, update, delete)
  * - `lifecycle`: deploy, start, stop
  * - `deployments`: deployment history and logs
+ * - `jobs`: the job queue
  */
 
 mod apps;
 mod deployments;
 mod index;
+mod jobs;
 mod lifecycle;
 
 use axum::routing::{get, post};
@@ -19,6 +21,7 @@ use axum::{Router, middleware};
 use self::apps::{create_app, delete_app, get_app, list_apps, update_app};
 use self::deployments::{deployment_logs, get_deployment, list_deployments};
 use self::index::{health, index};
+use self::jobs::{get_job, list_app_jobs, list_jobs};
 use self::lifecycle::{deploy_app, start_app, stop_app};
 use super::auth::require_token;
 use super::logging::log_requests;
@@ -45,8 +48,11 @@ pub fn router(context: AppContext) -> Router {
         .route("/apps/{app}/stop", post(stop_app))
         .route("/apps/{app}/start", post(start_app))
         .route("/apps/{app}/deployments", get(list_deployments))
+        .route("/apps/{app}/jobs", get(list_app_jobs))
         .route("/deployments/{id}", get(get_deployment))
         .route("/deployments/{id}/logs", get(deployment_logs))
+        .route("/jobs", get(list_jobs))
+        .route("/jobs/{id}", get(get_job))
         .layer(middleware::from_fn_with_state(
             context.clone(),
             require_token,

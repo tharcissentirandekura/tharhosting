@@ -1,11 +1,13 @@
 use chrono::{DateTime, Utc};
+use serde::{Deserialize, Serialize};
 use sqlx::{SqliteConnection, SqlitePool};
 use uuid::Uuid;
 
 use crate::db::model::DbAppStatus;
 use crate::domain::app::AppStatus;
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, sqlx::Type)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, sqlx::Type)]
+#[serde(rename_all = "lowercase")]
 #[sqlx(rename_all = "lowercase")]
 pub enum JobStatus {
     Queued,
@@ -16,7 +18,7 @@ pub enum JobStatus {
     Stale,
 }
 
-#[derive(Debug, sqlx::FromRow)]
+#[derive(Debug, Serialize, sqlx::FromRow)]
 pub struct Job {
     pub id: Uuid,
     pub app_id: Uuid,
@@ -77,6 +79,31 @@ impl JobRepository {
         )
         .bind(job_id)
         .fetch_optional(&self.pool)
+        .await
+    }
+
+    /**
+     * The most recent jobs, newest first, optionally only those of one app or
+     * in one status.
+     * Capped, because every deploy ever made leaves a job behind.
+     */
+    pub async fn list(
+        &self,
+        app_id: Option<Uuid>,
+        status: Option<JobStatus>,
+    ) -> Result<Vec<Job>, sqlx::Error> {
+        const MAX_JOBS: i64 = 100;
+
+        sqlx::query_as::<_, Job>(
+            "SELECT id, app_id, deployment_id, previous_status, status, attempts, error, created_at, claimed_at, finished_at
+             FROM jobs
+             WHERE (?1 IS NULL OR app_id = ?1) AND (?2 IS NULL OR status = ?2)
+             ORDER BY seq DESC LIMIT ?3",
+        )
+        .bind(app_id)
+        .bind(status)
+        .bind(MAX_JOBS)
+        .fetch_all(&self.pool)
         .await
     }
 
@@ -157,13 +184,6 @@ impl JobRepository {
         .await?;
 
         Ok(result.rows_affected() == 1)
-    }
-
-    /// Returns how many jobs are waiting to be claimed
-    pub async fn count_waiting_jobs(&self) -> Result<i64, sqlx::Error> {
-        sqlx::query_scalar("SELECT COUNT(*) FROM jobs WHERE status = 'queued'")
-            .fetch_one(&self.pool)
-            .await
     }
 }
 

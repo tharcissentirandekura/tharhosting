@@ -1,14 +1,12 @@
 /*!
- * Data shapes accepted by the HTTP API and its webhooks.
- *
- * Validation is handled by the domain layer after deserialization.
+ * Request bodies for creating and updating apps.
  */
 
-mod github;
-
-pub use github::{GithubPush, GithubRepo};
-use serde::Deserialize;
 use std::collections::BTreeMap;
+
+use serde::Deserialize;
+
+use crate::domain::app::App;
 
 /**
  * Request body for creating a new application.
@@ -25,7 +23,7 @@ pub struct CreateAppRequest {
     #[serde(default = "default_branch")]
     pub branch: String,
     /** Dockerfile path inside the repo, relative to its root. */
-    #[serde(default = "default_dockerfile")]
+    #[serde(default = "App::default_dockerfile")]
     pub dockerfile: String,
     #[serde(default = "default_container_port")]
     pub container_port: u16,
@@ -41,9 +39,6 @@ pub struct CreateAppRequest {
  */
 fn default_branch() -> String {
     "main".into()
-}
-pub fn default_dockerfile() -> String {
-    "Dockerfile".into()
 }
 
 /**
@@ -67,17 +62,4 @@ pub struct UpdateAppRequest {
     pub container_port: Option<u16>,
     /** Replaces the whole env map. */
     pub env: Option<BTreeMap<String, String>>,
-}
-
-/**
- * Query parameters for reading a deployment's logs.
- *
- * `offset` lets a client resume from the byte position where it stopped, which
- * is how log tailing works without re-sending the whole file.
- */
-#[derive(Debug, Deserialize)]
-pub struct LogQuery {
-    /** Byte offset to resume from (for tailing). */
-    #[serde(default)]
-    pub offset: u64,
 }

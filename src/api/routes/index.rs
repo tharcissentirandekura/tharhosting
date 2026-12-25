@@ -76,6 +76,12 @@ pub async fn index() -> Json<Value> {
         ),
         (
             "GET",
+            "/api/apps/{app}/jobs",
+            "token",
+            "List the app's recent jobs, newest first (?status=queued to filter)",
+        ),
+        (
+            "GET",
             "/api/deployments/{id}",
             "token",
             "Get one deployment",
@@ -86,6 +92,13 @@ pub async fn index() -> Json<Value> {
             "token",
             "Read a deployment's log (?offset=N to tail)",
         ),
+        (
+            "GET",
+            "/api/jobs",
+            "token",
+            "List recent jobs, newest first (?status=queued to filter)",
+        ),
+        ("GET", "/api/jobs/{id}", "token", "Get one job"),
         (
             "POST",
             "/webhooks/github",
