@@ -150,7 +150,10 @@ impl DockerClient {
     pub async fn remove_container(&self, app: &App) -> Result<(), DockerError> {
         let mut cmd = self.command();
         cmd.args(["rm", "-f", &app.container_name()]);
-        capture(cmd, app).await.map(drop)
+        match capture(cmd, app).await {
+            Ok(_) | Err(DockerError::NoSuchContainer) => Ok(()),
+            Err(e) => Err(e),
+        }
     }
 
     /**

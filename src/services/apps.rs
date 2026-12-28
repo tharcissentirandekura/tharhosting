@@ -7,12 +7,12 @@ use std::collections::{BTreeMap, HashSet};
 use std::sync::Arc;
 
 use chrono::Utc;
+use tokio::sync::Mutex;
 use uuid::Uuid;
 
 use crate::api::error::{ApiResult, AppError};
 use crate::config::Config;
 use crate::db::database::Database;
-use crate::db::errors::DbError;
 use crate::domain::app::{App, AppPatch, AppStatus};
 use crate::domain::validation::*;
 use crate::services::{AppOperationCoordinator, OperationPermit};
@@ -51,6 +51,7 @@ pub struct AppService {
     /** Source checkouts, deleted along with an app. */
     checkouts: DeployCheckoutStore,
     docker: DockerClient,
+    creating: Arc<Mutex<()>>
 }
 
 impl AppService {
@@ -73,6 +74,7 @@ impl AppService {
             logs,
             checkouts,
             docker,
+            creating: Arc::new(Mutex::new(()))
         }
     }
 
@@ -144,7 +146,8 @@ impl AppService {
         validate_dockerfile(&meta.dockerfile)?;
         validate_port(meta.container_port)?;
         validate_env(&meta.env)?;
-
+        // acquire creating lock 
+        let _creating = self.creating.lock().await;
         let used = self.db.apps().used_host_ports().await?;
         let host_port = Self::next_free_port(&used, self.config.port_range_start)
             .ok_or_else(|| AppError::Internal("no free ports left".into()))?;
@@ -164,13 +167,13 @@ impl AppService {
             created_at: now,
             updated_at: now,
         };
-
-        self.db.apps().insert(&app).await.map_err(|e| match e {
-            DbError::Conflict(column) if column == "apps.name" => {
-                AppError::Conflict(format!("app {:?} already exists", app.name))
-            }
-            other => other.into(),
-        })?;
+        self.db.apps().insert(&app).await?;
+        // self.db.apps().insert(&app).await.map_err(|e| match e {
+        //     DbError::Conflict(column) if column == "apps.name" => {
+        //         AppError::Conflict(format!("app {:?} already exists", app.name))
+        //     }
+        //     other => other.into(),
+        // })?;
 
         Ok(app)
     }
@@ -215,9 +218,12 @@ impl AppService {
      */
     pub async fn delete(&self, key: &str) -> ApiResult<()> {
         let (app, _permit) = self.acquire_app(key).await?;
-
-        let _ = self.docker.remove_container(&app).await;
-        self.docker.remove_images(&app).await;
+        // check if app was deployed first, otherwise skip docker operation
+        // app that was never deployed has neither container nor images
+        if !matches!(app.status, AppStatus::Created) {
+            self.docker.remove_container(&app).await?;
+            self.docker.remove_images(&app).await;
+        }
 
         self.checkouts.remove(app.id).await;
 

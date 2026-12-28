@@ -14,13 +14,13 @@ use crate::domain::app::App;
 pub enum DockerError {
     #[error("the image build failed")]
     BuildFailed,
-
+    #[error("the container doesn't exist")]
+    NoSuchContainer,
     #[error("port {0} is already in use on the server")]
     PortInUse(u16),
 
     #[error("Docker isn't running on the server")]
     NotRunning,
-
     #[error("couldn't run docker: {0}")]
     Io(#[from] std::io::Error),
 
@@ -40,6 +40,8 @@ impl DockerError {
             || output.contains("address already in use")
         {
             Self::PortInUse(app.host_port)
+        } else if output.contains("No such container") {
+            Self::NoSuchContainer
         } else {
             Self::Other(mask_env_values(output.trim(), app))
         }
@@ -61,6 +63,7 @@ impl DockerError {
             Self::PortInUse(_) => {
                 Some("Stop whatever is using that port on the server, then deploy again.")
             }
+            Self::NoSuchContainer => Some("Deploy the app again to recreate it"),
             Self::NotRunning => Some("Start Docker on the server, then try again."),
             Self::Io(_) | Self::Other(_) => None,
         }
@@ -126,12 +129,21 @@ mod tests {
             ));
         }
 
+        for no_container in [
+            "Error: No such container: th-site\n",
+            "Error response from daemon: No such container: th-site",
+        ] {
+            assert!(matches!(
+                DockerError::from_output(no_container, &app),
+                DockerError::NoSuchContainer
+            ));
+        }
+
         assert!(matches!(
-            DockerError::from_output("Error: No such container: th-site\n", &app),
-            DockerError::Other(output) if output == "Error: No such container: th-site"
+            DockerError::from_output("something unexpected\n", &app),
+            DockerError::Other(output) if output == "something unexpected"
         ));
     }
-
     #[test]
     fn env_values_never_reach_an_error() {
         let app = app(&[("KEY", "s3cret"), ("LONG", "s3cret-longer"), ("EMPTY", "")]);

@@ -148,7 +148,7 @@ impl<'a> AppRepo<'a> {
         const DEPLOYMENT_IDS: &str = "SELECT id FROM deployments WHERE app_id = ?";
         const DELETE: &str = "DELETE FROM apps WHERE id = ?";
 
-        let mut tx = self.pool.begin().await?;
+        let mut tx = self.pool.begin_with("BEGIN IMMEDIATE").await?;
         let ids: Vec<Uuid> = sqlx::query_scalar(DEPLOYMENT_IDS)
             .bind(id)
             .fetch_all(&mut *tx)
