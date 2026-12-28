@@ -10,6 +10,7 @@ use serde_json::json;
 use crate::db::errors::DbError;
 use crate::domain::app::DomainError;
 use crate::domain::validation::ValidationError;
+use crate::tools::DockerError;
 
 /**
  * Application error type for the HTTP API.
@@ -84,7 +85,19 @@ impl From<DomainError> for AppError {
         AppError::Conflict(e.to_string())
     }
 }
+/**
+ * Maps docker error to app errors
+ */
+impl From<DockerError> for AppError {
+    fn from(error: DockerError) -> Self {
+        let message = match error.hint() {
+            Some(hint) => format!("{error}. {hint}"),
+            None => error.to_string(),
+        };
 
+        AppError::Internal(message)
+    }
+}
 /**
  * Result type for API operations: `T` on success, `AppError` on failure.
  */

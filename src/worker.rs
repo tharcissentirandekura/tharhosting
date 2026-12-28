@@ -227,6 +227,10 @@ impl JobWorker {
             tokio::time::sleep(RETRY_DELAY).await;
         }
     }
+
+    pub fn config(&self) -> &Config {
+        &self.config
+    }
 }
 
 /**
