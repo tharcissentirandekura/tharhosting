@@ -51,7 +51,7 @@ pub struct AppService {
     /** Source checkouts, deleted along with an app. */
     checkouts: DeployCheckoutStore,
     docker: DockerClient,
-    creating: Arc<Mutex<()>>
+    creating: Arc<Mutex<()>>,
 }
 
 impl AppService {
@@ -74,7 +74,7 @@ impl AppService {
             logs,
             checkouts,
             docker,
-            creating: Arc::new(Mutex::new(()))
+            creating: Arc::new(Mutex::new(())),
         }
     }
 
@@ -146,7 +146,7 @@ impl AppService {
         validate_dockerfile(&meta.dockerfile)?;
         validate_port(meta.container_port)?;
         validate_env(&meta.env)?;
-        // acquire creating lock 
+        // acquire creating lock
         let _creating = self.creating.lock().await;
         let used = self.db.apps().used_host_ports().await?;
         let host_port = Self::next_free_port(&used, self.config.port_range_start)
